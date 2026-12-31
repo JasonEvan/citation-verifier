@@ -8,6 +8,7 @@ from jsonschema import Draft202012Validator
 from identity import doi, header
 from evidence import anchor, prepare
 from passages import blocks
+from semantics import evaluate
 
 SCHEMA = json.loads((Path(__file__).resolve().parents[1] / 'schemas/audit-result.schema.json').read_text(encoding='utf-8'))
 
@@ -122,21 +123,35 @@ def enforce(assessment, source):
         raise ValueError('Missing contradictory evidence')
     if verdict == 'MISATTRIBUTED' and not relations:
         raise ValueError('Quote the attribution context')
-    if verdict in ('UNSUPPORTED', 'CONTRADICTED', 'AMBIGUOUS', 'MISATTRIBUTED') and assessment['review'] == 'NOT_REQUIRED':
-        raise ValueError('Record a second review or mark PENDING')
-    if (assessment['review'] == 'PENDING' or verdict in ('AMBIGUOUS', 'UNVERIFIABLE')) and not assessment['human_review']:
+    if verdict in ('AMBIGUOUS', 'UNVERIFIABLE') and not assessment['human_review']:
         raise ValueError('Flag this assessment for human review')
-    if verdict == 'SUPPORTED' and assessment['review'] == 'PENDING':
-        raise ValueError('Pending review blocks SUPPORTED')
+    if verdict == 'UNSUPPORTED' and 'supports' in relations:
+        raise ValueError('Reconcile the supporting excerpt before declaring absence of support')
 
 
-def result(db, claim, source, assessment):
+def _inspection(db, assessment, reviewer):
+    seen = set()
+    counter_search = False
+    for params, hits in db.execute('SELECT params,hits FROM searches'):
+        counter_search |= json.loads(params)['contradictions']
+        for hit in json.loads(hits):
+            seen.add(hit['passage_id'])
+            seen.update(hit['context'])
+    if reviewer and (not seen or any(item['passage_id'] not in seen for item in assessment['evidence'])):
+        raise ValueError('Reviewer must inspect the original passages in this packet before submitting')
+    if assessment['verdict'] == 'UNSUPPORTED':
+        if not counter_search or len(seen) != db.execute('SELECT count(*) FROM passages').fetchone()[0]:
+            raise ValueError('UNSUPPORTED requires a counterevidence search and full passage coverage')
+
+
+def result(db, claim, source, assessment, *, reviewer=False, check_search=True):
     enforce(assessment, source)
     anchors = [anchor(db, item) for item in assessment['evidence']]
-    report = dict(schema_version='1.0', scope='one claim, one local reference', claim=claim,
-                  reference=source, assessment=assessment, anchors=anchors)
-    check(report)
-    return report
+    reasons = evaluate(claim, assessment, source)
+    if check_search and (reviewer or assessment['verdict'] == 'UNSUPPORTED'):
+        _inspection(db, assessment, reviewer)
+    return dict(schema_version='1.1', scope='one claim, one local reference', claim=claim,
+                reference=source, assessment=assessment, anchors=anchors, review=dict(reasons=reasons))
 
 
 def inspect_audit(db):

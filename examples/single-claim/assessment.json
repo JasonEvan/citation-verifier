@@ -10,7 +10,13 @@
   "explanation": "The baseline, final accuracy and sample match. The claim does not extend to other datasets.",
   "limitations": "Synthetic single-sample experiment; no external validation.",
   "revision": null,
-  "review": "NOT_REQUIRED",
+  "checks": {
+    "scope": "EXACT",
+    "causality": "NOT_CLAIMED",
+    "attribution": "PRIMARY",
+    "counterevidence": "NONE_FOUND",
+    "high_risk": false
+  },
   "human_review": false,
   "search_notes": "Read all four passages including methods and limitations. No conflicting result."
 }

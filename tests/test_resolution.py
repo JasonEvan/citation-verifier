@@ -119,12 +119,13 @@ def test_local_priority_and_notices_reach_reports(cv, tmp_path, registry):
     submission = tmp_path / 'decision.json'
     assessment = json.loads((ROOT / 'examples/single-claim/assessment.json').read_text())
     assessment['evidence'] = [{'quote': TITLE, 'passage_id': 1, 'relation': 'context'}]
-    assessment.update(verdict='AMBIGUOUS', review='SECOND_PASS')
+    assessment.update(verdict='AMBIGUOUS')
     submission.write_text(json.dumps(dict(assessment, verdict='UNSUPPORTED')))
     with pytest.raises(ValueError, match='notice'):
         cv('submit', '--input', submission, pair=True)
     submission.write_text(json.dumps(dict(assessment, human_review=True)))
     cv('submit', '--input', submission, pair=True)
+    cv('reconcile', '--choice', 'human', '--reason', 'Correction and retraction need inspection.', pair=True)
     reports = cv('report', pair=True)
     assert 'RETRACTED' in Path(reports['md']).read_text()
     assert json.loads(Path(reports['json']).read_text())['reference']['resolution'] == record

@@ -147,6 +147,23 @@ def _add_candidate(db, data, args):
     return occurrence
 
 
+def collective_review(db, args):
+    from collective import combine
+    from reviews import finalized
+
+    data, decisions = _load(db)
+    _validate(data, decisions)
+    reports = []
+    for folder in args.pair:
+        uri = (folder.resolve() / 'audit.sqlite3').as_uri() + '?mode=ro'
+        with closing(sqlite3.connect(uri, uri=True)) as pair:
+            pair.row_factory = sqlite3.Row
+            pair.execute('BEGIN')
+            reports.append(finalized(pair))
+    synthesis = json.loads(args.input.read_text(encoding='utf-8'))
+    return combine(data, decisions, args.claim_id, reports, synthesis, stored(db))
+
+
 def review_inventory(db, args):
     if args.command in ('claims', 'add-citation'):
         db.execute('BEGIN IMMEDIATE')

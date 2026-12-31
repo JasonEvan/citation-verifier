@@ -10,16 +10,18 @@ from tempfile import NamedTemporaryFile
 
 from pypdf.errors import PyPdfError
 
-from audit import SCHEMA, initialize, inspect_audit, result
+from audit import SCHEMA, initialize, inspect_audit
 from evidence import history, prepare, search
-from manuscript import extract_inventory, review_inventory, select_pair
+from manuscript import collective_review, extract_inventory, review_inventory, select_pair
+from reviews import handle
 
 
 def parser():
     cli = argparse.ArgumentParser(description='Inventory manuscript citations or check a claim against a local paper')
     commands = cli.add_subparsers(dest='command', required=True)
     for name in ('extract', 'inventory', 'add-citation', 'claims', 'resolve', 'init-claim',
-                 'init', 'status', 'search', 'history', 'render', 'submit', 'validate', 'report'):
+                 'init', 'status', 'search', 'history', 'render', 'submit', 'validate', 'report',
+                 'review-packet', 'review', 'reconcile', 'collective'):
         cmd = commands.add_parser(name)
         cmd.add_argument('--workdir', type=Path, required=True)
         if name == 'extract':
@@ -76,6 +78,18 @@ def parser():
                 cmd.add_argument('--number', help='Exact signed value, e.g. --number=-2.5%%')
                 cmd.add_argument('--context', type=int, default=0, help='Include up to 10 blocks on either side')
                 cmd.add_argument('--contradictions', action='store_true', help='Require a potential contradiction cue')
+        elif name == 'review-packet':
+            cmd.add_argument('--output', type=Path, required=True, help='Fresh directory for the blind reviewer')
+        elif name == 'review':
+            cmd.add_argument('--packet', type=Path, required=True)
+            cmd.add_argument('--mode', choices=['INDEPENDENT', 'ISOLATED', 'NON_ISOLATED'], required=True)
+        elif name == 'reconcile':
+            cmd.add_argument('--choice', choices=['first', 'second', 'human'], required=True)
+            cmd.add_argument('--reason', required=True)
+        elif name == 'collective':
+            cmd.add_argument('--claim-id', required=True)
+            cmd.add_argument('--pair', type=Path, action='append', required=True)
+            cmd.add_argument('--input', type=Path, required=True)
         elif name in ('submit', 'claims'):
             cmd.add_argument('--input', type=Path, required=True)
     return cli
@@ -121,24 +135,38 @@ def markdown(report):
             field('Visual check', item['visual']['note'])
             field('Page image SHA-256', item['visual']['image_sha256'])
     lines.extend(['', '## Review'])
-    for key in ('explanation', 'limitations', 'revision', 'search_notes', 'review', 'human_review'):
+    for key in ('explanation', 'limitations', 'revision', 'search_notes', 'human_review'):
         field(key.replace('_', ' ').title(), assessment[key])
+    for key, value in assessment['checks'].items():
+        field(key.replace('_', ' ').title(), value)
+    review = report['review']
+    for key in ('status', 'reasons', 'mode', 'choice', 'rationale'):
+        if key in review:
+            field('Review ' + key, review[key])
+    for role in ('primary', 'secondary'):
+        if role in review:
+            lines.extend(['', '### ' + role.title() + ' reading'])
+            reading = review[role]
+            for key in ('verdict', 'explanation', 'limitations', 'revision', 'search_notes', 'checks'):
+                field(key.replace('_', ' ').title(), reading[key])
+            for item in review[role + '_anchors']:
+                field(f"{item['relation']} — passage {item['passage_id']}, block {item['paragraph']}", item['quote'])
     lines.extend(['', 'Text anchors checked against local extraction. Identity, access and semantic judgment are reviewer assessments.',
                   'Notice checks are provider-limited.' if 'resolution' in source else 'Retraction status not checked.', ''])
     return '\n'.join(lines)
 
 
-def export(workdir, report):
+def export(workdir, report, *, name='audit', renderer=markdown):
     folder = workdir / 'reports'
     folder.mkdir(exist_ok=True)
     if folder.is_symlink():
         raise ValueError('Refusing a symlinked output directory')
     paths = {}
-    for name, text in [('audit-result.json', json.dumps(report, ensure_ascii=False, indent=2) + '\n'),
-                       ('audit-report.md', markdown(report))]:
-        dest = folder / name
-        if dest.resolve() == Path(report['reference']['path']):
-            raise ValueError('Refusing to overwrite source')
+    for suffix, text in [('result.json', json.dumps(report, ensure_ascii=False, indent=2) + '\n'),
+                         ('report.md', renderer(report))]:
+        dest = folder / f'{name}-{suffix}'
+        if dest.parent != folder or dest.is_symlink():
+            raise ValueError('Unsafe report destination')
         with NamedTemporaryFile('w', encoding='utf-8', dir=folder, delete=False) as stream:
             stream.write(text)
         Path(stream.name).replace(dest)
@@ -179,12 +207,17 @@ def run(args):
     with closing(sqlite3.connect(path.as_uri() + '?mode=rw', uri=True)) as db, db:
         db.row_factory = sqlite3.Row
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='manuscript'").fetchone():
+            if args.command == 'collective':
+                from collective import markdown as render_collective
+                combined = collective_review(db, args)
+                paths = export(workdir, combined, name=f'collective-{args.claim_id}', renderer=render_collective)
+                return dict(paths, verdict=combined['verdict'], human_review=combined['human_review'])
             if args.command not in ('inventory', 'claims', 'add-citation', 'status', 'validate', 'resolve'):
                 raise ValueError('Use init-claim in a separate workdir before verifying evidence')
             return review_inventory(db, args)
-        if args.command in ('inventory', 'claims', 'add-citation', 'resolve'):
+        if args.command in ('inventory', 'claims', 'add-citation', 'resolve', 'collective'):
             raise ValueError('Expected an inventory workdir created with extract')
-        if args.command == 'submit':
+        if args.command in ('submit', 'review-packet', 'review', 'reconcile'):
             db.execute('BEGIN IMMEDIATE')
         claim, source, assessment = inspect_audit(db)
         prepare(db)
@@ -194,21 +227,12 @@ def run(args):
             return history(db, args)
         if args.command == 'render':
             return render_page(db, args, source)
-        if args.command == 'status':
-            return dict(claim=claim, reference=source, assessment=assessment)
-        if args.command == 'submit':
-            if assessment is not None:
-                raise ValueError('Already assessed; use a fresh workdir for a new review')
-            assessment = json.loads(args.input.read_text(encoding='utf-8'))
-            report = result(db, claim, source, assessment)
-            db.execute('UPDATE audit SET assessment=?', (json.dumps(assessment),))
-        else:
-            if assessment is None:
-                raise ValueError('No assessment submitted')
-            report = result(db, claim, source, assessment)
+        output = handle(db, args, claim, source, assessment)
         if args.command == 'report':
-            return export(workdir, report)
-        return dict(valid=True, verdict=assessment['verdict'], anchors=len(report['anchors']))
+            return export(workdir, output)
+        if args.command == 'validate':
+            return dict(valid=True, verdict=output['assessment']['verdict'], anchors=len(output['anchors']))
+        return output
 
 
 if __name__ == '__main__':

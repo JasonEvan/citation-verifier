@@ -1,0 +1,19 @@
+{
+  "verdict": "SUPPORTED",
+  "evidence": [
+    {"passage_id": 2, "quote": "We tested a classifier on 120 classroom images.", "relation": "context"},
+    {"passage_id": 3, "quote": "Accuracy increased from 70% to 82% on the 120 classroom images.", "relation": "supports"}
+  ],
+  "checks": {
+    "scope": "EXACT",
+    "causality": "NOT_CLAIMED",
+    "attribution": "PRIMARY",
+    "counterevidence": "NONE_FOUND",
+    "high_risk": false
+  },
+  "explanation": "Methods confirms the sample and Results gives the two endpoints. The claim does not imply a relative gain or causality.",
+  "limitations": "No other dataset was tested.",
+  "revision": null,
+  "human_review": false,
+  "search_notes": "Compared methods and results against the limitations in all four synthetic passages."
+}

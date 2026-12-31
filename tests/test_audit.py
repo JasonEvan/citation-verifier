@@ -29,9 +29,9 @@ def init_args(path):
 
 
 def test_real_cli_across_processes(tmp_path):
-    def cli(command, *args, error=False):
+    def cli(command, *args, error=False, directory='local audit'):
         p = subprocess.run([sys.executable, ROOT / 'scripts/verify.py', command,
-                            '--workdir', tmp_path / 'local audit', *args],
+                            '--workdir', tmp_path / directory, *args],
                            cwd=tmp_path, capture_output=True, text=True)
         if error:
             assert p.returncode == 1
@@ -46,6 +46,11 @@ def test_real_cli_across_processes(tmp_path):
     assert hits[0]['passage_id'] == 3
     assert 'No assessment' in cli('report', error=True)
     cli('submit', '--input', EXAMPLE / 'assessment.json')
+    assert 'PENDING' in cli('validate', error=True)
+    cli('review-packet', '--output', tmp_path / 'second')
+    cli('search', directory='second')
+    cli('submit', '--input', EXAMPLE / 'second-reading.json', directory='second')
+    cli('review', '--packet', tmp_path / 'second', '--mode', 'NON_ISOLATED')
     assert cli('validate') == {'valid': True, 'verdict': 'SUPPORTED', 'anchors': 1}
     paths = cli('report')
     report = json.loads(Path(paths['json']).read_text())
@@ -62,12 +67,12 @@ def test_real_cli_across_processes(tmp_path):
 
 @pytest.fixture
 def cv(tmp_path):
-    def invoke(command, *args, data=None):
+    def invoke(command, *args, data=None, directory=tmp_path):
         if data is not None:
             path = tmp_path / 'assessment.json'
             path.write_text(json.dumps(data))
             args = (*args, '--input', str(path))
-        return run(parser().parse_args([command, '--workdir', str(tmp_path), *args]))
+        return run(parser().parse_args([command, '--workdir', str(directory), *args]))
     return invoke
 
 
@@ -88,6 +93,11 @@ def test_pdf_page_and_rollback(cv, tmp_path, assessment):
     assert cv('status')['assessment'] is None
     evidence['passage_id'] = hit['passage_id']
     cv('submit', data=assessment)
+    packet = tmp_path / 'second'
+    cv('review-packet', '--output', str(packet))
+    cv('search', directory=packet)
+    cv('submit', data=dict(assessment, explanation='Verified endpoints on PDF page two.'), directory=packet)
+    cv('review', '--packet', str(packet), '--mode', 'NON_ISOLATED')
     report = cv('report')
     assert 'PDF index 1 (viewer page 2, not printed page)' in Path(report['md']).read_text()
     with pytest.raises(ValueError, match='Already assessed'):

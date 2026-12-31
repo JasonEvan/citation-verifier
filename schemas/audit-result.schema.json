@@ -9,11 +9,12 @@
     "claim",
     "reference",
     "assessment",
+    "review",
     "anchors"
   ],
   "properties": {
     "schema_version": {
-      "const": "1.0"
+      "const": "1.1"
     },
     "scope": {
       "const": "one claim, one local reference"
@@ -26,6 +27,22 @@
     },
     "assessment": {
       "$ref": "#/$defs/assessment"
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reasons"],
+      "properties": {
+        "status": {"enum": ["NOT_REQUIRED", "AGREED", "RESOLVED", "HUMAN_REVIEW_REQUIRED"]},
+        "reasons": {"type": "array", "items": {"type": "string"}},
+        "mode": {"enum": ["INDEPENDENT", "ISOLATED", "NON_ISOLATED"]},
+        "choice": {"enum": ["first", "second", "human"]},
+        "rationale": {"type": "string", "pattern": "\\S"},
+        "primary": {"$ref": "#/$defs/assessment"},
+        "secondary": {"$ref": "#/$defs/assessment"},
+        "primary_anchors": {"type": "array", "items": {"$ref": "#/$defs/anchor"}},
+        "secondary_anchors": {"type": "array", "items": {"$ref": "#/$defs/anchor"}}
+      }
     },
     "anchors": {
       "type": "array",
@@ -177,7 +194,7 @@
         "explanation",
         "limitations",
         "revision",
-        "review",
+        "checks",
         "human_review",
         "search_notes",
         "evidence"
@@ -221,13 +238,17 @@
             }
           ]
         },
-        "review": {
-          "enum": [
-            "NOT_REQUIRED",
-            "INDEPENDENT",
-            "SECOND_PASS",
-            "PENDING"
-          ]
+        "checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "causality", "attribution", "counterevidence", "high_risk"],
+          "properties": {
+            "scope": {"enum": ["EXACT", "PARTIAL", "NARROWER", "UNCLEAR"]},
+            "causality": {"enum": ["NOT_CLAIMED", "ASSOCIATION_ONLY", "CAUSAL_DESIGN", "UNCLEAR"]},
+            "attribution": {"enum": ["PRIMARY", "SECONDARY_EXPLICIT", "SECONDARY_AS_PRIMARY", "UNCLEAR"]},
+            "counterevidence": {"enum": ["NONE_FOUND", "RECONCILED", "UNRESOLVED", "NOT_CHECKED"]},
+            "high_risk": {"type": "boolean"}
+          }
         },
         "human_review": {
           "type": "boolean"

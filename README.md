@@ -39,6 +39,10 @@ cv init-claim --inventory "$work" --workdir "$work/pair" \
   --identity CONFIRMED --access FULL_TEXT
 cv search --workdir "$work/pair" --query 'accuracy'
 cv submit --workdir "$work/pair" --input "$skill/examples/single-claim/assessment.json"
+cv review-packet --workdir "$work/pair" --output "$work/second"
+cv search --workdir "$work/second"
+cv submit --workdir "$work/second" --input "$skill/examples/single-claim/second-reading.json"
+cv review --workdir "$work/pair" --packet "$work/second" --mode NON_ISOLATED
 cv report --workdir "$work/pair"
 ```
 
@@ -76,11 +80,30 @@ cv init --workdir "$work" --source "$example/source.txt" \
 cv search --workdir "$work" --query 'accuracy 82'
 cv search --workdir "$work"
 cv submit --workdir "$work" --input "$example/assessment.json"
+cv review-packet --workdir "$work" --output "$work/second"
+cv search --workdir "$work/second"
+cv submit --workdir "$work/second" --input "$example/second-reading.json"
+cv review --workdir "$work" --packet "$work/second" --mode NON_ISOLATED
 cv validate --workdir "$work"
 cv report --workdir "$work"
 ```
 
 The example is manually annotated, not a model prediction. Expect `SUPPORTED`, passage 3, and two files in `$work/reports`: `audit-result.json` and `audit-report.md`. For real work choose a fresh persistent private directory outside the installation. `status --workdir DIR` resumes inspection. `init` and successful `submit` are write-once; start a new directory for a revised assessment or changed source. Keep the original file at the same path. The database contains full extracted text and absolute paths; do not commit or share it. Reports include local paths too.
+
+## Semantic review and synthesis
+
+Version 0.5 requires a structured `checks` object instead of a self-declared `review` field. Final pair reports use schema 1.1. Retain old reports separately and reassess older submissions in fresh workdirs. Review status is derived from the recorded workflow. The two examples above replay annotated readings, **not** independent model reviews. `NON_ISOLATED` explicitly flags human review even on agreement.
+
+`submit` records a provisional reading. `status` shows risk reasons. When review is `PENDING`, follow [independent review](references/independent-review.md); `validate` and `report` refuse pending or disputed verdicts. If no reviewer is available, record why with `reconcile --workdir DIR --choice human --reason TEXT` to produce an explicit abstention.
+
+After reviewing every reference for an atomic claim, pass one pair directory per distinct mapped reference to the inventory:
+
+```sh
+cv collective --workdir "$inventory" --claim-id CLM-001 \
+  --pair "$pair_a" --pair "$pair_b" --input synthesis.json
+```
+
+Supply [the synthesis fields](schemas/collective.schema.json) with an individual contribution for each reference. JSON retains the revalidated pair reports; Markdown summarizes evidence and contribution by reference. The output is one claim, not a manuscript-wide audit. Missing pairs, changed sources or stale resolution snapshots block synthesis. Conflicting verdicts cannot be converted into collective support by voting. No automatic entailment or guarantee of correctness is implied.
 
 ## Search and inspect evidence
 

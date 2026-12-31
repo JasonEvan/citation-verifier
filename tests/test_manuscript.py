@@ -43,6 +43,10 @@ def test_example_to_evidence_report(cv, tmp_path):
         cv('init-claim', *args, '--reference-id', 'REF-002', directory='pair')
     cv('init-claim', *args, '--reference-id', 'REF-001', directory='pair')
     cv('submit', '--input', evidence / 'assessment.json', directory='pair')
+    cv('review-packet', '--output', tmp_path / 'second', directory='pair')
+    cv('search', directory='second')
+    cv('submit', '--input', evidence / 'second-reading.json', directory='second')
+    cv('review', '--packet', tmp_path / 'second', '--mode', 'NON_ISOLATED', directory='pair')
     reports = cv('report', directory='pair')
     result = json.loads(Path(reports['json']).read_text())
     assert result['claim']['origin']['reference_id'] == 'REF-001'
