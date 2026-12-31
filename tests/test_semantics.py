@@ -108,6 +108,15 @@ def test_unavailable_notices_and_contradicting_evidence_require_review(assessmen
         'CONFLICT_OR_UNCHECKED_COUNTEREVIDENCE', 'NOTICE_CHECK_INCOMPLETE'}
 
 
+def test_supported_reading_requires_review_for_competing_referents_and_credit(assessment, source):
+    assessment['evidence'][0]['quote'] = 'The classifier was faster.'
+    claim = dict(atomic='The new model was faster.',
+                 statement='The classifier and simulator changed; the new model was faster [1].')
+    assert 'CITATION_SCOPE' in evaluate(claim, assessment, source)
+    assessment['evidence'][0]['quote'] = 'Vega and Lin measured the decline.'
+    assert 'AUTHOR_ATTRIBUTION' in evaluate_text('The cited authors measured the decline.', assessment, source)
+
+
 def test_unverifiable_with_no_access_can_escalate_without_second_review(assessment, source):
     assessment.update(verdict='UNVERIFIABLE', evidence=[])
     assessment['checks']['counterevidence'] = 'NOT_CHECKED'

@@ -2,6 +2,8 @@
 
 A primary submission is a proposal. `status --workdir PRIMARY` shows the review status and triggers. Quantitative, causal, high-risk, disputed, ambiguous, unsupported, misattributed and contradictory findings require a second reading. Set `checks.high_risk` for clinical or safety implications, questionable scope, poor extraction, uncertain identity or any other material risk regardless of automatic detection. A genuinely inaccessible source with no excerpts can go straight to UNVERIFIABLE and human review.
 
+For proposed support with `CITATION_SCOPE`, identify the exact clause, referent and measurement from the whole manuscript sentence. If two readings produce different results, flag ambiguity. For `AUTHOR_ATTRIBUTION`, distinguish who is writing from who actually collected the data. Check adjacent sentences for reported rather than original findings. These triggers are conservative English-language cues, not exhaustive detection.
+
 ## Blind packet
 
 1. If PENDING, use `review-packet --workdir PRIMARY --output FRESH_DIR`. Create only one packet, outside any shared folder containing first-pass material. It contains the claim, original local source path and hash, extracted passages and locations. It omits prior assessments, render records and searches. It is not a security sandbox. Never upload or share confidential source files without authorization.

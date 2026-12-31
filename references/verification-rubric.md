@@ -6,6 +6,8 @@ Compare subject, intervention, control, population, sample size, dataset, assump
 
 ## Choose the most specific defensible verdict
 
+Read the original sentence to resolve pronouns and citation scope before rating its atomic wording. If plausible referents yield different verdicts, use AMBIGUOUS rather than selecting the most favorable referent. A missing measurement is not a contrary result. Prefer MISATTRIBUTED when the dispute is who performed the work, and OVERGENERALIZED when an observed association is promoted to causation without identification. If the association itself was not examined, that is a different failure.
+
 - UNVERIFIABLE: insufficient access, unclear identity, unreliable extraction or inadequate evidence. Required for limited access or unconfirmed identity. Explain what is missing.
 - AMBIGUOUS: multiple reasonable interpretations of the claim, scope or evidence. Flag for a human.
 - MISATTRIBUTED: the verified paper attributes the finding elsewhere or establishes a wrong attribution. Cite that context; do not replace the source.

@@ -2,6 +2,8 @@
 
 An offline-first Agent Skill for manuscript citation analysis and **one atomic claim against one paper per evidence audit**. Python extracts markers, resolves references, indexes evidence and rejects invalid quotes, locations and verdict combinations. The agent interprets scope and meaning. No LLM API or external database required.
 
+**1.0.0rc1 — evaluation candidate, not a stable release.** See [reproducible results, failed gates and limitations](tests/evaluation/README.md). The synthetic first-pass false-supported rate exceeded the release threshold. A second reading is a safeguard, not proof that a mistake was corrected.
+
 ## Install
 
 From this repository's root (directory name `citation-verifier`), use Python 3.11+ with SQLite FTS5:
@@ -20,9 +22,15 @@ ln -s "$PWD" "$HOME/.agents/skills/citation-verifier"
 
 For a single project use that project's `.agents/skills` instead. For other harnesses use their skill discovery directory or point the agent to `SKILL.md`. If copying instead of linking, create the virtual environment **after** copying. Never replace an existing installation blindly. In Codex, check `/skills` and invoke `$citation-verifier` with the exact statement, location, reference and local file. A repository-root SKILL.md alone does not register globally.
 
+### Portability and architecture
+
+Project `.agents/skills/citation-verifier` symlink discovery was confirmed in OMP 19.9.0 and Codex CLI 0.160.1. OpenCode 2.4.3's standalone skill list returned no entries in the temporary project; don't assume auto-discovery there. Instead ask the agent to read the absolute `SKILL.md` path and use the installation's interpreter. Discovery checks do not imply equivalent reviewer performance.
+
+`SKILL.md` routes to task-specific references. The agent owns scope, decomposition, identity and access attestations, semantic judgments and reconciliation. The local Python CLI owns extraction, optional network resolution, evidence indexing, literal anchors, risk checks, checkpointing and report validation. A manuscript inventory links isolated pair databases and blind review packets. Cache reuse is limited to source data, never verdicts. The benchmark is separate from the runtime and never supplies labels to the reviewer.
+
 ## Resume a manuscript audit
 
-Version 0.6 tracks each `init-claim` or `batch` pair in the inventory. Use `next` to resume, `batch` for bounded preparation after checking the selected sources, and `report` on that inventory to export Markdown and [structured JSON](schemas/manuscript-report.schema.json). See [batch, checkpoint and recovery commands](references/batch.md). No background process, hosted model or vector database is required. **Pre-0.6 pair workdirs are not registered**: keep those reports separately and start fresh pair reviews before aggregating. Standalone `init` remains independent.
+The inventory tracks each `init-claim` or `batch` pair. Use `next` to resume, `batch` for bounded preparation after checking the selected sources, and `report` on that inventory to export Markdown and [structured JSON](schemas/manuscript-report.schema.json). See [batch, checkpoint and recovery commands](references/batch.md). No background process, hosted model or vector database is required. **Upgrade:** pre-0.6 pair workdirs are not registered. The new review policy invalidates older tracked pairs; retain historical reports and recheck stale items with fresh attestations and `batch --retry`. Standalone `init` remains independent.
 
 ## Inventory a manuscript
 

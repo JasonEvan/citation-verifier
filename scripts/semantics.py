@@ -120,6 +120,13 @@ def evaluate(claim: dict, assessment: dict, source: dict) -> list[str]:
             raise ValueError('Revision introduces an unevidenced causal claim')
 
     reasons = []
+    if verdict == 'SUPPORTED':
+        statement = claim.get('statement', '')
+        # A detached clause can lose the antecedent or silently select one statistic.
+        if ';' in statement or re.search(r'\b(?:whereas|respectively)\b', statement, re.I):
+            reasons.append('CITATION_SCOPE')
+        if re.search(r"\b(?:authors?|researchers?|investigators?|cited (?:study|paper))\b", text, re.I):
+            reasons.append('AUTHOR_ATTRIBUTION')
     if claim_numbers:
         reasons.append('QUANTITATIVE_CLAIM')
     if checks['causality'] == 'CAUSAL_DESIGN' or _CAUSAL.search(text):

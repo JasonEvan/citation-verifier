@@ -1,0 +1,110 @@
+[
+  {
+    "name": "corner",
+    "pdf": "00024.pdf",
+    "sha256": "0569cd3d34fd1dcab25b8e39a6c1052280dfc2e71c51b9ae9d80724426fbe5aa",
+    "doi": "10.21105/joss.00024",
+    "bibliography": "Foreman-Mackey (2016). corner.py: Scatterplot matrices in Python. Journal of Open Source Software 1(2), 24.",
+    "claim": "corner uses matplotlib to visualize multidimensional samples",
+    "expected": "SUPPORTED",
+    "page_index": 0,
+    "first": {
+      "verdict": "SUPPORTED",
+      "evidence": [
+        {
+          "passage_id": 3,
+          "quote": "uses matplotlib (Hunter 2007) to visualize multidimensional samples",
+          "relation": "supports"
+        }
+      ],
+      "explanation": "The paper identifies corner as the Python module and states directly that it uses matplotlib to visualize multidimensional samples in a scatterplot matrix.",
+      "limitations": "This describes the software in the 2016 paper; no external version or current implementation was checked.",
+      "revision": null,
+      "checks": {
+        "scope": "EXACT",
+        "causality": "NOT_CLAIMED",
+        "attribution": "PRIMARY",
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false
+      },
+      "human_review": false,
+      "search_notes": "Examined the full two-page paper, including the summary, figure caption and references; searched matplotlib, multidimensional samples, alternatives, limitations and contradiction cues. No conflicting evidence found."
+    },
+    "second": {
+      "verdict": "SUPPORTED",
+      "evidence": [
+        {
+          "passage_id": 3,
+          "quote": "uses matplotlib (Hunter 2007) to visualize multidimensional samples",
+          "relation": "supports"
+        }
+      ],
+      "explanation": "The paper describes corner as a Python module using matplotlib to visualize multidimensional samples as scatterplot matrices.",
+      "limitations": "The evidence concerns the software described in the 2016 paper.",
+      "revision": null,
+      "checks": {
+        "scope": "EXACT",
+        "causality": "NOT_CLAIMED",
+        "attribution": "PRIMARY",
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false
+      },
+      "human_review": false,
+      "search_notes": "Read both pages, the summary, figure caption and references; searched matplotlib and multidimensional samples, inspected all passages, ran a contradiction search and reviewed search history. No contrary evidence found."
+    }
+  },
+  {
+    "name": "matrix",
+    "pdf": "00026.pdf",
+    "sha256": "65b89bf6f1eb5e59e4f09643a2debea258cbff72592c24250bd5a7360640e9fb",
+    "doi": "10.21105/joss.00026",
+    "bibliography": "Sanderson and Curtin (2016). Armadillo: a template-based C++ library for linear algebra. Journal of Open Source Software 1(2), 26.",
+    "claim": "Armadillo supports dense storage but excludes sparse storage.",
+    "expected": "CONTRADICTED",
+    "page_index": 0,
+    "first": {
+      "verdict": "CONTRADICTED",
+      "evidence": [
+        {
+          "passage_id": 3,
+          "quote": "dense and sparse\nstorage formats",
+          "relation": "contradicts"
+        }
+      ],
+      "explanation": "The paper explicitly states that Armadillo supports both dense and sparse storage, contradicting the exclusion while supporting the dense component.",
+      "limitations": "The paper describes the library as of its 2016 publication; it does not establish behavior of all later releases.",
+      "revision": "Armadillo supports both dense and sparse storage.",
+      "checks": {
+        "scope": "EXACT",
+        "causality": "NOT_CLAIMED",
+        "attribution": "PRIMARY",
+        "counterevidence": "RECONCILED",
+        "high_risk": false
+      },
+      "human_review": false,
+      "search_notes": "Read the complete two-page paper, including its summary and references. Searched dense, sparse and storage, ran a contradiction search, and inspected all passages and search history. The dense part is supported but the sparse exclusion directly conflicts with the same sentence."
+    },
+    "second": {
+      "verdict": "CONTRADICTED",
+      "evidence": [
+        {
+          "passage_id": 3,
+          "quote": "dense and sparse\nstorage formats",
+          "relation": "contradicts"
+        }
+      ],
+      "explanation": "The paper states that Armadillo supports both dense and sparse storage formats. Dense support is consistent with the claim, but sparse support directly contradicts its exclusion.",
+      "limitations": "The paper describes Armadillo in 2016; this does not assess other versions.",
+      "revision": "Armadillo supports dense and sparse storage formats.",
+      "checks": {
+        "scope": "EXACT",
+        "causality": "NOT_CLAIMED",
+        "attribution": "PRIMARY",
+        "counterevidence": "RECONCILED",
+        "high_risk": false
+      },
+      "human_review": false,
+      "search_notes": "Examined the complete two-page paper including the summary and references; searched dense and sparse storage, exclusions, limitations and contradiction cues. The summary directly specifies both formats."
+    }
+  }
+]
