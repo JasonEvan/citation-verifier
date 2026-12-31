@@ -1,0 +1,107 @@
+[
+  {
+    "args": [
+      "--query",
+      "commuters recruited"
+    ],
+    "gold": [
+      "1,200 commuters"
+    ]
+  },
+  {
+    "args": [
+      "--query",
+      "median wait",
+      "--section",
+      "results"
+    ],
+    "gold": [
+      "14 to 11 minutes",
+      "coastal depot recorded no improvement"
+    ]
+  },
+  {
+    "args": [
+      "--query",
+      "journeys",
+      "--section",
+      "methods"
+    ],
+    "gold": [
+      "excluded weekend journeys"
+    ]
+  },
+  {
+    "args": [
+      "--query",
+      "association rainfall",
+      "--contradictions"
+    ],
+    "gold": [
+      "no significant association"
+    ]
+  },
+  {
+    "args": [
+      "--query",
+      "waiting times"
+    ],
+    "gold": [
+      "Median wait fell",
+      "no improvement in median wait",
+      "Reduced waiting times"
+    ]
+  },
+  {
+    "args": [
+      "--number=-2.5%",
+      "--table",
+      "Table 2"
+    ],
+    "gold": [
+      "Central  −2.50%"
+    ]
+  },
+  {
+    "args": [
+      "--query",
+      "rain",
+      "--figure"
+    ],
+    "gold": [
+      "Delays peaked during evening rain"
+    ]
+  },
+  {
+    "args": [
+      "--number",
+      "0.0021"
+    ],
+    "gold": [
+      "2.1e-3 seconds"
+    ]
+  },
+  {
+    "args": [
+      "--section",
+      "appendix",
+      "--query",
+      "sensitivity analysis",
+      "--phrase"
+    ],
+    "gold": [
+      "excluding holidays yielded"
+    ]
+  },
+  {
+    "args": [
+      "--query",
+      "suburban randomized",
+      "--contradictions"
+    ],
+    "gold": [
+      "not randomized",
+      "do not generalize"
+    ]
+  }
+]

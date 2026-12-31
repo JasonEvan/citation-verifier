@@ -1,5 +1,6 @@
 """Run from any workspace with the interpreter configured for this skill."""
 import argparse
+import hashlib
 import json
 import sqlite3
 import sys
@@ -9,7 +10,8 @@ from tempfile import NamedTemporaryFile
 
 from pypdf.errors import PyPdfError
 
-from audit import SCHEMA, initialize, inspect_audit, result, search
+from audit import SCHEMA, initialize, inspect_audit, result
+from evidence import history, prepare, search
 from manuscript import extract_inventory, review_inventory, select_pair
 
 
@@ -17,7 +19,7 @@ def parser():
     cli = argparse.ArgumentParser(description='Inventory manuscript citations or check a claim against a local paper')
     commands = cli.add_subparsers(dest='command', required=True)
     for name in ('extract', 'inventory', 'add-citation', 'claims', 'resolve', 'init-claim',
-                 'init', 'status', 'search', 'submit', 'validate', 'report'):
+                 'init', 'status', 'search', 'history', 'render', 'submit', 'validate', 'report'):
         cmd = commands.add_parser(name)
         cmd.add_argument('--workdir', type=Path, required=True)
         if name == 'extract':
@@ -52,14 +54,28 @@ def parser():
                 for field in ('occurrence-id', 'claim-id', 'reference-id'):
                     cmd.add_argument('--' + field, required=True)
             cmd.add_argument('--source', type=Path, required=name == 'init')
+            cmd.add_argument('--ocr', choices=['off', 'auto', 'force'], default='off')
+            cmd.add_argument('--ocr-language', default='eng')
             for field, default in [('identity', 'UNCONFIRMED'), ('access', 'PARTIAL_TEXT')]:
                 choices = SCHEMA['$defs']['reference']['properties'][field]['enum']
                 cmd.add_argument('--' + field, choices=choices, default=default)
-        elif name == 'search':
-            cmd.add_argument('--query', help='Match any token; omit to browse in document order')
-            cmd.add_argument('--phrase', action='store_true')
+        elif name == 'render':
+            cmd.add_argument('--page-index', type=int, required=True, help='Zero-based PDF index')
+            cmd.add_argument('--dpi', type=int, default=150)
+        elif name in ('search', 'history'):
             cmd.add_argument('--limit', type=int, default=8)
             cmd.add_argument('--offset', type=int, default=0)
+            if name == 'search':
+                cmd.add_argument('--query', help='Match any token; omit to browse in document order')
+                cmd.add_argument('--phrase', action='store_true')
+                cmd.add_argument('--section', help='Heading substring')
+                cmd.add_argument('--table', nargs='?', const='', help='Any table or an exact label')
+                cmd.add_argument('--figure', nargs='?', const='', help='Any figure or an exact label')
+                cmd.add_argument('--page-index', type=int)
+                cmd.add_argument('--passage-id', type=int)
+                cmd.add_argument('--number', help='Exact signed value, e.g. --number=-2.5%%')
+                cmd.add_argument('--context', type=int, default=0, help='Include up to 10 blocks on either side')
+                cmd.add_argument('--contradictions', action='store_true', help='Require a potential contradiction cue')
         elif name in ('submit', 'claims'):
             cmd.add_argument('--input', type=Path, required=True)
     return cli
@@ -96,6 +112,14 @@ def markdown(report):
         if page is not None:
             label += f', PDF index {page} (viewer page {page + 1}, not printed page)'
         field(label, item['quote'])
+        for kind in ('section', 'table', 'figure'):
+            if item[kind]:
+                field('Detected ' + kind, item[kind])
+        if item['ocr']:
+            field('Extraction', 'OCR')
+        if 'visual' in item:
+            field('Visual check', item['visual']['note'])
+            field('Page image SHA-256', item['visual']['image_sha256'])
     lines.extend(['', '## Review'])
     for key in ('explanation', 'limitations', 'revision', 'search_notes', 'review', 'human_review'):
         field(key.replace('_', ' ').title(), assessment[key])
@@ -122,6 +146,22 @@ def export(workdir, report):
     return paths
 
 
+def render_page(db, args, source):
+    from page_images import render
+
+    path = Path(source['path'])
+    if path.suffix.lower() != '.pdf':
+        raise ValueError('Page rendering requires a PDF source')
+    image = render(path, args.page_index, args.dpi)
+    sha = hashlib.sha256(image).hexdigest()
+    output = args.workdir.resolve() / f'page-{args.page_index}-{sha}.png'
+    with NamedTemporaryFile(dir=output.parent, delete=False) as stream:
+        stream.write(image)
+    Path(stream.name).replace(output)
+    db.execute('INSERT OR IGNORE INTO page_views VALUES (?,?,?)', (args.page_index, sha, args.dpi))
+    return dict(path=str(output), pdf_page_index=args.page_index, image_sha256=sha, dpi=args.dpi)
+
+
 def run(args):
     workdir = args.workdir.resolve()
     path = workdir / 'audit.sqlite3'
@@ -144,11 +184,16 @@ def run(args):
             return review_inventory(db, args)
         if args.command in ('inventory', 'claims', 'add-citation', 'resolve'):
             raise ValueError('Expected an inventory workdir created with extract')
-        if args.command == 'search':
-            return search(db, args)
         if args.command == 'submit':
             db.execute('BEGIN IMMEDIATE')
         claim, source, assessment = inspect_audit(db)
+        prepare(db)
+        if args.command == 'search':
+            return search(db, args)
+        if args.command == 'history':
+            return history(db, args)
+        if args.command == 'render':
+            return render_page(db, args, source)
         if args.command == 'status':
             return dict(claim=claim, reference=source, assessment=assessment)
         if args.command == 'submit':

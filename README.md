@@ -82,11 +82,32 @@ cv report --workdir "$work"
 
 The example is manually annotated, not a model prediction. Expect `SUPPORTED`, passage 3, and two files in `$work/reports`: `audit-result.json` and `audit-report.md`. For real work choose a fresh persistent private directory outside the installation. `status --workdir DIR` resumes inspection. `init` and successful `submit` are write-once; start a new directory for a revised assessment or changed source. Keep the original file at the same path. The database contains full extracted text and absolute paths; do not commit or share it. Reports include local paths too.
 
+## Search and inspect evidence
+
+Use the directory of a single initialized claim/reference pair. With the `cv` shell function above:
+
+```sh
+cv search --workdir "$work" --query 'accuracy' --section Results --context 1
+cv search --workdir "$work" --number '82%'
+cv search --workdir "$work" --contradictions
+cv search --workdir "$work" --table
+cv search --workdir "$work" --figure
+cv history --workdir "$work"
+```
+
+Search combines filters with AND. Results carry passage IDs, section and caption hints, extraction provenance and, for lexical queries, SQLite BM25 scores (lower is better). Context neighbors are not ranked hits. History, including zero-result searches, persists locally with UTC timestamps and result IDs. Old workdirs preserve their anchors; reinitialize in a new directory for richer segmentation. See [retrieval protocol](references/evidence-retrieval.md) for search expansion and numerical limits.
+
+### Optional reference PDF images and OCR
+
+Install `pip install '.[visual]'` in the skill environment for local PDFium rendering, or `pip install '.[ocr]'` for both rendering and Tesseract. Some platforms require native Tesseract and Leptonica for tesserocr. Supply the required [Tesseract language files](https://github.com/tesseract-ocr/tessdata_fast) in `.venv/tessdata` or set `TESSDATA_PREFIX` to their directory. No models are downloaded during an audit.
+
+`init` and `init-claim` accept `--ocr auto` for blank pages, or `--ocr force` to try all pages. Default is `off`. English uses `eng.traineddata`; select another installed model with `--ocr-language`. Auto mode records failures and preserves partial-access restrictions. `cv render --workdir "$work" --page-index 0` exports a PNG of the first PDF page. Rendered images are limited to 40 megapixels and 600 DPI. Inspect the image before supplying a visual note and its hash; unchecked OCR excerpts cannot be submitted. This does not automate chart interpretation or manuscript OCR.
+
 ## Conventions and limits
 
-- `init` takes a manual statement and location; `init-claim` imports them from a mapped occurrence. Reference papers must be UTF-8 `.txt` or text-based `.pdf`. No OCR, table reconstruction, publisher page labels or review orchestration. Inspect the original for layout, attribution and numerical accuracy. Empty source PDF pages downgrade access conservatively, including intentional blanks. Unreadable or encrypted files may require a readable local copy.
+- `init` takes a manual statement and location; `init-claim` imports them from a mapped occurrence. Reference papers must be UTF-8 `.txt` or `.pdf`. No full table reconstruction, publisher page labels or review orchestration. Inspect the original for layout, attribution and numerical accuracy. Remaining empty PDF pages downgrade access conservatively, including intentional blanks. Unreadable or encrypted files may require a readable local copy.
 - `--identity` defaults to `UNCONFIRMED`, `--access` to `PARTIAL_TEXT`; only reviewer-confirmed full text permits a verdict other than `UNVERIFIABLE`. Add `--identifier` if known. Record discrepancies in limitations. No automated check can establish the truth of these attestations.
-- SQLite FTS5 ranks any matching tokens; `--phrase` matches a token sequence, not punctuation. Omit `--query` to inspect all blocks in order. `--offset` starts at 0; `--limit` defaults to 8 (max 100). PDF indices and character offsets start at 0; passage IDs and blank-line block numbers start at 1. Block numbers reset on each page. PDF text may be one block per page. The first exact occurrence within a block is anchored. Quote enough context to disambiguate it.
+- SQLite FTS5 ranks any matching tokens; `--phrase` matches a token sequence, not punctuation. Omit `--query` to inspect all blocks in order. `--offset` starts at 0; `--limit` defaults to 8 (max 100). PDF indices and character offsets start at 0; passage IDs and extracted block numbers start at 1. Blank lines, detected headings, captions and tabular rows delimit blocks. Block numbers reset on each page. The first exact occurrence within a block is anchored. Quote enough context to disambiguate it.
 - Follow [the rubric](references/verification-rubric.md). Submit only the assessment object defined in [the schema](schemas/audit-result.schema.json) under `$defs.assessment`, not a whole report. Limit each quote to 600 characters or less if licensing requires. Locations are derived, not supplied. Use exact extracted text, including line breaks. Validation checks against the trusted local SQLite index and verifies the source SHA-256 before submission and reporting. It does not validate semantic relevance, completeness of searches or handwritten manuscript fields. Do not import another party's database.
 - Dependencies: pypdf for page text, python-docx for Word, markdown-it-py for Markdown, bibtexparser for BibTeX and jsonschema for portable contracts. LaTeX citation commands are scanned as source to retain exact markers. CLI and storage use the standard library.
 
@@ -98,4 +119,4 @@ The example is manually annotated, not a model prediction. Expect `SUPPORTED`, p
 .venv/bin/python -m pytest -q tests/
 ```
 
-Tests cover deterministic behavior, not model accuracy. No benchmark or cross-harness compatibility claim is implied.
+Run `.venv/bin/python -m pytest -q -s tests/test_evidence.py::test_recall_at_ten` for macro Recall@10: the mean fraction of each query's annotated excerpts retrieved in the first ten direct hits. `tests/evaluation/retrieval.json` uses a single synthetic paper and manually selected queries. This is a regression fixture, not a real-paper benchmark or a measure of model accuracy. Optional image/OCR tests skip without the corresponding dependencies and data.

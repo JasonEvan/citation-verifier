@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "citation-verifier"
-version = "0.3.0"
+version = "0.4.0"
 description = "Local manuscript citation analysis and evidence-based claim reviews"
 requires-python = ">=3.11"
 dependencies = [
@@ -16,6 +16,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+visual = ["pypdfium2>=4.30,<6", "Pillow>=10,<14"]
+ocr = ["pypdfium2>=4.30,<6", "Pillow>=10,<14", "tesserocr>=2.7,<3"]
 test = ["pytest>=8,<10", "reportlab>=4,<6", "skills-ref==0.1.1"]
 
 # The skill runs in place; pip installs dependencies, not a global command.

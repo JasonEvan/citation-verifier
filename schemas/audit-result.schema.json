@@ -149,6 +149,17 @@
           "type": "string",
           "pattern": "\\S"
         },
+        "ocr": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "language", "pages", "warnings"],
+          "properties": {
+            "mode": {"enum": ["auto", "force"]},
+            "language": {"type": "string"},
+            "pages": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+            "warnings": {"type": "array", "items": {"type": "string"}}
+          }
+        },
         "empty_pages": {
           "type": "array",
           "items": {
@@ -233,6 +244,15 @@
         }
       }
     },
+    "visual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["image_sha256", "note"],
+      "properties": {
+        "image_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "note": {"type": "string", "pattern": "\\S"}
+      }
+    },
     "evidence": {
       "type": "object",
       "additionalProperties": false,
@@ -242,6 +262,7 @@
         "relation"
       ],
       "properties": {
+        "visual": {"$ref": "#/$defs/visual"},
         "passage_id": {
           "type": "integer",
           "minimum": 1
@@ -272,6 +293,11 @@
         "character_offset"
       ],
       "properties": {
+        "visual": {"$ref": "#/$defs/visual"},
+        "section": {"type": ["string", "null"]},
+        "table": {"type": ["string", "null"]},
+        "figure": {"type": ["string", "null"]},
+        "ocr": {"type": "boolean"},
         "passage_id": {
           "type": "integer",
           "minimum": 1

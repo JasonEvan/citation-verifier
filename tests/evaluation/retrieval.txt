@@ -1,0 +1,50 @@
+Night transit pilot — synthetic source, not a real publication
+
+Abstract
+The pilot examined passenger waiting times and energy use at three depots.
+
+1. Introduction
+Earlier work reported fewer delays in summer, but did not measure energy consumption.
+
+2. Methods
+We recruited 1,200 commuters from three urban depots.
+
+The protocol excluded weekend journeys and school holidays.
+
+Sensors were calibrated on dry roads at dawn.
+
+The primary outcome was median wait in minutes, not trip duration.
+
+3. Results
+Median wait fell from 14 to 11 minutes on weekdays.
+
+The coastal depot recorded no improvement in median wait.
+
+Table 2. Change in energy use by depot
+Depot  Change  Trips
+Central  −2.50%  480
+Coastal  0%  220
+
+The dry-season estimate was 2.5 percent above baseline.
+
+Fig. 3: Delays peaked during evening rain.
+
+Table 2 shows changes rather than total consumption.
+
+4. Discussion
+Reduced waiting times may reflect seasonal changes rather than dispatch policy.
+
+There was no significant association between rainfall and passenger volume (p = .52).
+
+5. Limitations
+The pilot was not randomized and cannot establish causality.
+
+Findings do not generalize to suburban routes.
+
+Appendix A
+A sensitivity analysis excluding holidays yielded a median wait of 12 minutes.
+
+The calibration error was 2.1e-3 seconds.
+
+References
+Lee (2021). A history of urban dispatch.

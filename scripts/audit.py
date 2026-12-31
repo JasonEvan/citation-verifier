@@ -1,13 +1,13 @@
 """One local reference per audit. No network or model calls."""
 import hashlib
 import json
-import re
-import sqlite3
 from pathlib import Path
 
 import pypdf
 from jsonschema import Draft202012Validator
 from identity import doi, header
+from evidence import anchor, prepare
+from passages import blocks
 
 SCHEMA = json.loads((Path(__file__).resolve().parents[1] / 'schemas/audit-result.schema.json').read_text(encoding='utf-8'))
 
@@ -59,19 +59,42 @@ def initialize(db, args):
     db.execute('BEGIN IMMEDIATE')
     db.execute('CREATE TABLE audit (claim TEXT, reference TEXT, assessment TEXT)')
     db.execute('CREATE VIRTUAL TABLE passages USING fts5(text, pdf_page_index UNINDEXED, paragraph UNINDEXED)')
+    prepare(db)
+    if args.ocr != 'off':
+        if not pdf:
+            raise ValueError('OCR requires a PDF source')
+        source['ocr'] = dict(mode=args.ocr, language=args.ocr_language, pages=[], warnings=[])
     count = 0
+    section = None
     for page, text in extract(path):
+        used_ocr = False
+        if args.ocr == 'force' or (args.ocr == 'auto' and not text.strip()):
+            from page_images import ocr
+            try:
+                recognized = ocr(path, page, args.ocr_language)
+            except ValueError as exc:
+                if args.ocr == 'force':
+                    raise
+                source['ocr']['warnings'].append(f'PDF index {page}: {exc}')
+            else:
+                if recognized.strip():
+                    text = recognized
+                    used_ocr = True
+                    source['ocr']['pages'].append(page)
+                else:
+                    source['ocr']['warnings'].append(f'PDF index {page}: OCR produced no text')
         if page in (None, 0) and expected_doi and args.identity == 'CONFIRMED':
             observed = doi(header(text))
             if observed and observed != expected_doi:
                 raise ValueError('DOI mismatch between source and intended reference')
         if not text.strip() and page is not None:
             source['empty_pages'].append(page)
-        # Paragraphs are extraction blocks, not publisher paragraph numbers.
-        for number, block in enumerate(re.split(r'\n[ \t]*\n+', text.strip()), 1):
-            if block.strip():
-                db.execute('INSERT INTO passages VALUES (?,?,?)', (block, page, number))
-                count += 1
+        for number, block in enumerate(blocks(text, section), 1):
+            section = block['section']
+            pid = db.execute('INSERT INTO passages VALUES (?,?,?)', (block['text'], page, number)).lastrowid
+            db.execute('INSERT INTO locations VALUES (?,?,?,?,?)',
+                       (pid, section, block['table'], block['figure'], used_ocr))
+            count += 1
     if not count:
         source['access'] = 'EXTRACTION_FAILED'
     elif source['empty_pages'] and source['access'] == 'FULL_TEXT':
@@ -79,24 +102,6 @@ def initialize(db, args):
     check(source, 'reference')
     db.execute('INSERT INTO audit VALUES (?,?,NULL)', (json.dumps(claim), json.dumps(source)))
     return dict(claim=claim, reference=source, passages=count)
-
-
-def search(db, args):
-    if not 1 <= args.limit <= 100 or args.offset < 0:
-        raise ValueError('Use limit 1..100 and a nonnegative offset')
-    sql = 'SELECT rowid AS passage_id, text, pdf_page_index, paragraph FROM passages'
-    params = []
-    if args.query is not None:
-        words = re.findall(r'[^\W_]+', args.query)
-        if not words:
-            raise ValueError('Query needs at least one word or number')
-        terms = [' '.join(words)] if args.phrase else words
-        params.append(' OR '.join(f'"{term}"' for term in terms))
-        sql += ' WHERE passages MATCH ? ORDER BY rank, rowid'
-    else:
-        sql += ' ORDER BY rowid'
-    rows = db.execute(sql + ' LIMIT ? OFFSET ?', (*params, args.limit, args.offset))
-    return [dict(row) for row in rows]
 
 
 def enforce(assessment, source):
@@ -127,13 +132,7 @@ def enforce(assessment, source):
 
 def result(db, claim, source, assessment):
     enforce(assessment, source)
-    anchors = []
-    for evidence in assessment['evidence']:
-        row = db.execute('SELECT * FROM passages WHERE rowid=?', (evidence['passage_id'],)).fetchone()
-        if row is None or evidence['quote'] not in row['text']:
-            raise ValueError(f"Exact quote not found in passage {evidence['passage_id']}")
-        anchors.append(dict(evidence, pdf_page_index=row['pdf_page_index'], paragraph=row['paragraph'],
-                            character_offset=row['text'].index(evidence['quote'])))
+    anchors = [anchor(db, item) for item in assessment['evidence']]
     report = dict(schema_version='1.0', scope='one claim, one local reference', claim=claim,
                   reference=source, assessment=assessment, anchors=anchors)
     check(report)
