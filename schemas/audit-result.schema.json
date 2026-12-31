@@ -47,7 +47,18 @@
       ],
       "properties": {
         "id": {
-          "const": "CLM-001"
+          "type": "string",
+          "pattern": "^CLM-[0-9]{3,}$"
+        },
+        "origin": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["manuscript_sha256", "occurrence_id", "reference_id"],
+          "properties": {
+            "manuscript_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "occurrence_id": {"type": "string", "pattern": "^CIT-[0-9]{3,}$"},
+            "reference_id": {"type": "string", "pattern": "^REF-[0-9]{3,}$"}
+          }
         },
         "statement": {
           "type": "string",

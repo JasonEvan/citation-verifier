@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Reviewer decisions for one or more manuscript citation occurrences",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["occurrence_id", "status"],
+    "properties": {
+      "occurrence_id": {"type": "string", "pattern": "^CIT-[0-9]{3,}$"},
+      "status": {"enum": ["MAPPED", "AMBIGUOUS", "UNRESOLVED", "NOT_CITATION", "SKIPPED"]},
+      "reason": {"type": "string", "pattern": "\\S"},
+      "claims": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "atomic", "reference_ids"],
+          "properties": {
+            "id": {"type": "string", "pattern": "^CLM-[0-9]{3,}$"},
+            "atomic": {"type": "string", "pattern": "\\S"},
+            "reference_ids": {
+              "type": "array", "minItems": 1, "uniqueItems": true,
+              "items": {"type": "string", "pattern": "^REF-[0-9]{3,}$"}
+            }
+          }
+        }
+      }
+    },
+    "if": {"properties": {"status": {"const": "MAPPED"}}},
+    "then": {"required": ["claims"]},
+    "else": {"required": ["reason"], "not": {"required": ["claims"]}}
+  }
+}

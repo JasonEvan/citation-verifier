@@ -10,18 +10,37 @@ from tempfile import NamedTemporaryFile
 from pypdf.errors import PyPdfError
 
 from audit import SCHEMA, initialize, inspect_audit, result, search
+from manuscript import extract_inventory, review_inventory, select_pair
 
 
 def parser():
-    cli = argparse.ArgumentParser(description='Check one claim against one local paper')
+    cli = argparse.ArgumentParser(description='Inventory manuscript citations or check a claim against a local paper')
     commands = cli.add_subparsers(dest='command', required=True)
-    for name in ('init', 'status', 'search', 'submit', 'validate', 'report'):
+    for name in ('extract', 'inventory', 'add-citation', 'claims', 'init-claim',
+                 'init', 'status', 'search', 'submit', 'validate', 'report'):
         cmd = commands.add_parser(name)
         cmd.add_argument('--workdir', type=Path, required=True)
-        if name == 'init':
-            for field in ('claim', 'statement', 'citation', 'location', 'reference'):
-                cmd.add_argument('--' + field, required=True)
-            cmd.add_argument('--identifier', help='Known DOI or canonical URL')
+        if name == 'extract':
+            cmd.add_argument('--manuscript', type=Path, required=True)
+            cmd.add_argument('--bib', type=Path, help='Optional external BibTeX file')
+        elif name == 'inventory':
+            cmd.add_argument('--section', choices=['all', 'blocks', 'references', 'occurrences'], default='all')
+            cmd.add_argument('--offset', type=int, default=0)
+            cmd.add_argument('--limit', type=int)
+        elif name == 'add-citation':
+            cmd.add_argument('--block', type=int, required=True)
+            cmd.add_argument('--start', type=int, required=True)
+            cmd.add_argument('--citation', required=True)
+            cmd.add_argument('--reference-id', action='append')
+        elif name in ('init', 'init-claim'):
+            if name == 'init':
+                for field in ('claim', 'statement', 'citation', 'location', 'reference'):
+                    cmd.add_argument('--' + field, required=True)
+                cmd.add_argument('--identifier', help='Known DOI or canonical URL')
+            else:
+                cmd.add_argument('--inventory', type=Path, required=True)
+                for field in ('occurrence-id', 'claim-id', 'reference-id'):
+                    cmd.add_argument('--' + field, required=True)
             cmd.add_argument('--source', type=Path, required=True)
             for field, default in [('identity', 'UNCONFIRMED'), ('access', 'PARTIAL_TEXT')]:
                 choices = SCHEMA['$defs']['reference']['properties'][field]['enum']
@@ -31,14 +50,14 @@ def parser():
             cmd.add_argument('--phrase', action='store_true')
             cmd.add_argument('--limit', type=int, default=8)
             cmd.add_argument('--offset', type=int, default=0)
-        elif name == 'submit':
+        elif name in ('submit', 'claims'):
             cmd.add_argument('--input', type=Path, required=True)
     return cli
 
 
 def markdown(report):
     claim, source, assessment = (report[k] for k in ('claim', 'reference', 'assessment'))
-    lines = ['# Citation audit — CLM-001', '', '**Scope:** one claim, one local reference. Not a manuscript audit.',
+    lines = [f"# Citation audit — {claim['id']}", '', '**Scope:** one claim, one local reference. Not a manuscript audit.',
              '', '## ' + assessment['verdict']]
 
     def field(label, value):
@@ -49,6 +68,8 @@ def markdown(report):
 
     for key in ('statement', 'atomic', 'location', 'citation'):
         field('Atomic claim' if key == 'atomic' else key.title(), claim[key])
+    for key, value in claim.get('origin', {}).items():
+        field(key.replace('_', ' ').title(), value)
     lines.extend(['', '## Local reference'])
     for key, value in source.items():
         field(key.replace('_', ' ').title(), value)
@@ -89,17 +110,25 @@ def export(workdir, report):
 def run(args):
     workdir = args.workdir.resolve()
     path = workdir / 'audit.sqlite3'
-    if args.command == 'init':
+    if args.command == 'init-claim':
+        select_pair(args)
+    if args.command in ('init', 'init-claim', 'extract'):
         workdir.mkdir(parents=True, exist_ok=True, mode=0o700)
         path.touch(mode=0o600, exist_ok=False)
         try:
             with closing(sqlite3.connect(path)) as db, db:
-                return initialize(db, args)
+                return extract_inventory(db, args) if args.command == 'extract' else initialize(db, args)
         except Exception:
             path.unlink(missing_ok=True)
             raise
     with closing(sqlite3.connect(path.as_uri() + '?mode=rw', uri=True)) as db, db:
         db.row_factory = sqlite3.Row
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='manuscript'").fetchone():
+            if args.command not in ('inventory', 'claims', 'add-citation', 'status', 'validate'):
+                raise ValueError('Use init-claim in a separate workdir before verifying evidence')
+            return review_inventory(db, args)
+        if args.command in ('inventory', 'claims', 'add-citation'):
+            raise ValueError('Expected an inventory workdir created with extract')
         if args.command == 'search':
             return search(db, args)
         if args.command == 'submit':

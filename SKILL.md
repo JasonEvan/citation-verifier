@@ -1,12 +1,12 @@
 ---
 name: citation-verifier
-description: Verify whether one academic citation actually supports a claim using a local PDF or text paper. Use for citation audits, checking numerical claims, detecting misattribution or overgeneralization, and producing traceable evidence reports. Not a bibliography-only validity check.
-compatibility: Python 3.11+, SQLite with FTS5, pypdf and jsonschema. Local files only; no network or model API required for auditing.
+description: Inventory academic citations in PDF, DOCX, Markdown, LaTeX and text manuscripts, map references including BibTeX, decompose claims, and verify support against local papers. Use for citation audits, ambiguous scope, numerical claims, misattribution and traceable evidence reports.
+compatibility: Python 3.11+, SQLite with FTS5 and dependencies from pyproject.toml. Local files only; no network or model API required for auditing.
 ---
 
 # Citation verifier
 
-**No verifiable evidence, no supported verdict.** This version audits one atomic claim against one local source. Do not represent this as manuscript-wide coverage. For larger requests, identify what remains unprocessed and agree on a subset before narrowing scope.
+**No verifiable evidence, no supported verdict.** Manuscript inventory and evidence verification are separate. Each evidence report covers one atomic claim against one local source. Never present an inventory or a partial review as a completed manuscript audit.
 
 ## Prepare
 
@@ -15,7 +15,11 @@ compatibility: Python 3.11+, SQLite with FTS5, pypdf and jsonschema. Local files
 - Obtain the original statement, exact citation marker, manuscript location, one atomic claim and full reference. Preserve qualifiers, units and negation. If scope is unclear, flag it; never silently assign a different citation. If the local paper is missing, request it or explain why verification is unavailable.
 - Inspect local title, authors, year, venue, DOI and version against the intended reference. Document discrepancies. Identity and full-text access are reviewer attestations, not inferred from filenames. Do not treat a summary, abstract or snippet as full text.
 
-## Audit
+## Manuscript requests
+
+Follow [manuscript analysis](references/manuscript-analysis.md) to extract candidates, inspect the bibliography, and submit atomic claims using [the decisions schema](schemas/claims.schema.json) and [worked example](examples/manuscript-audit/claims.json). Account for every marker. For each selected pair use init-claim instead of init in step 1 below. Never automatically apply the same verdict to all citations in a group.
+
+## Verify one claim against one paper
 
 1. Run init with --workdir, --statement, --claim, --location, --citation, --reference and --source. Include --identifier for a known DOI or canonical URL. Pass --identity CONFIRMED and --access FULL_TEXT only after checking both. Otherwise use the appropriate restricted states from init --help. Use status to resume an existing audit.
 2. Run search --workdir DIR --query TERMS with key terms, numbers, synonyms, alternatives and opposite results. Use --phrase for token sequences. Omit --query to read in order, paging with --offset and --limit. Inspect adjacent passages, methods, limitations, discussion and any relevant original tables or figures. Do not stop at the first match. Record your search scope and conflicts.

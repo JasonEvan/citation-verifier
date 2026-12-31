@@ -1,0 +1,23 @@
+[
+  {
+    "occurrence_id": "CIT-001",
+    "status": "MAPPED",
+    "reason": "The trailing marker follows both coordinated claims about the same pilot.",
+    "claims": [
+      {
+        "id": "CLM-001",
+        "atomic": "The pilot used 120 classroom images.",
+        "reference_ids": [
+          "REF-001"
+        ]
+      },
+      {
+        "id": "CLM-002",
+        "atomic": "Accuracy rose from 70% to 82% on 120 classroom images.",
+        "reference_ids": [
+          "REF-001"
+        ]
+      }
+    ]
+  }
+]

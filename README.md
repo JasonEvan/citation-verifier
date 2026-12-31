@@ -1,6 +1,6 @@
 # citation-verifier
 
-An offline Agent Skill for **one atomic claim and one local paper per audit**. The agent judges meaning; Python indexes evidence and rejects invalid quotes, locations and verdict combinations. No LLM API, network lookup or external database. This is not automatic manuscript extraction or a guarantee of academic correctness.
+An offline Agent Skill for manuscript citation analysis and **one atomic claim against one local paper per evidence audit**. Python extracts candidate markers, indexes evidence and rejects invalid quotes, locations and verdict combinations. The agent interprets scope and meaning. No LLM API, network lookup or external database.
 
 ## Install
 
@@ -20,7 +20,32 @@ ln -s "$PWD" "$HOME/.agents/skills/citation-verifier"
 
 For a single project use that project's `.agents/skills` instead. For other harnesses use their skill discovery directory or point the agent to `SKILL.md`. If copying instead of linking, create the virtual environment **after** copying. Never replace an existing installation blindly. In Codex, check `/skills` and invoke `$citation-verifier` with the exact statement, location, reference and local file. A repository-root SKILL.md alone does not register globally.
 
-## Run the synthetic example
+## Inventory a manuscript
+
+From the repository root, with the dependencies installed:
+
+```sh
+skill="$PWD"
+cv() { "$skill/.venv/bin/python" "$skill/scripts/verify.py" "$@"; }
+work=$(mktemp -d)
+demo="$skill/examples/manuscript-audit"
+cv extract --workdir "$work" --manuscript "$demo/manuscript.md"
+cv inventory --workdir "$work"
+cv claims --workdir "$work" --input "$demo/claims.json"
+cv validate --workdir "$work"
+cv init-claim --inventory "$work" --workdir "$work/pair" \
+  --occurrence-id CIT-001 --claim-id CLM-002 --reference-id REF-001 \
+  --source "$skill/examples/single-claim/source.txt" --identity CONFIRMED --access FULL_TEXT
+cv search --workdir "$work/pair" --query 'accuracy'
+cv submit --workdir "$work/pair" --input "$skill/examples/single-claim/assessment.json"
+cv report --workdir "$work/pair"
+```
+
+One marker, two claims, one cited reference. Only the second claim has an evidence report. Use `inventory --workdir DIR` to export JSON on stdout; narrow with `--section occurrences|references|blocks`, `--limit` and `--offset`. Use `status` for counts. See [manuscript analysis](references/manuscript-analysis.md) for missed citations, ambiguous scope, incremental decisions and validation.
+
+Manuscripts: UTF-8 TXT, Markdown, LaTeX, DOCX and text PDF. Supply `--bib references.bib` explicitly; includes and macros are never executed. Recognizes common IEEE numeric groups/ranges, Vancouver parentheses/superscripts, APA/Harvard author-year and LaTeX citation commands. These are patterns, not proof of a style. Author-year matching uses first surname and year. Check multi-line entries, initials, PDF line wrapping, DOCX automatic numbering, footnotes, code/verbatim and figures manually. Blank PDF pages stop extraction. Manuscript and BibTeX hashes are checked on reuse. Inventories retain extracted text; store privately.
+
+## Run the single-claim synthetic example
 
 From the repository root, in a POSIX shell:
 
@@ -46,18 +71,18 @@ The example is manually annotated, not a model prediction. Expect `SUPPORTED`, p
 
 ## Conventions and limits
 
-- Supply the manuscript statement and location manually; only reference papers are parsed. Use UTF-8 `.txt` or text-based `.pdf`. No OCR, table reconstruction, publisher page labels, DOI resolution, retraction lookup or review orchestration. Inspect the original for layout, attribution and numerical accuracy. Empty PDF pages downgrade access conservatively, including intentional blanks. Unreadable or encrypted files may require a readable local copy.
+- `init` takes a manual statement and location; `init-claim` imports them from a mapped occurrence. Reference papers must be UTF-8 `.txt` or text-based `.pdf`. No OCR, table reconstruction, publisher page labels, DOI resolution, retraction lookup or review orchestration. Inspect the original for layout, attribution and numerical accuracy. Empty source PDF pages downgrade access conservatively, including intentional blanks. Unreadable or encrypted files may require a readable local copy.
 - `--identity` defaults to `UNCONFIRMED`, `--access` to `PARTIAL_TEXT`; only reviewer-confirmed full text permits a verdict other than `UNVERIFIABLE`. Add `--identifier` if known. Record discrepancies in limitations. No automated check can establish the truth of these attestations.
 - SQLite FTS5 ranks any matching tokens; `--phrase` matches a token sequence, not punctuation. Omit `--query` to inspect all blocks in order. `--offset` starts at 0; `--limit` defaults to 8 (max 100). PDF indices and character offsets start at 0; passage IDs and blank-line block numbers start at 1. Block numbers reset on each page. PDF text may be one block per page. The first exact occurrence within a block is anchored. Quote enough context to disambiguate it.
 - Follow [the rubric](references/verification-rubric.md). Submit only the assessment object defined in [the schema](schemas/audit-result.schema.json) under `$defs.assessment`, not a whole report. Limit each quote to 600 characters or less if licensing requires. Locations are derived, not supplied. Use exact extracted text, including line breaks. Validation checks against the trusted local SQLite index and verifies the source SHA-256 before submission and reporting. It does not validate semantic relevance, completeness of searches or handwritten manuscript fields. Do not import another party's database.
-- Dependencies: pypdf (BSD-3-Clause) for page text, jsonschema (MIT) for portable contracts. CLI and storage use the standard library. Tests use pytest (MIT), ReportLab (BSD) and skills-ref (Apache-2.0).
+- Dependencies: pypdf for page text, python-docx for Word, markdown-it-py for Markdown, bibtexparser for BibTeX and jsonschema for portable contracts. LaTeX citation commands are scanned as source to retain exact markers. CLI and storage use the standard library.
 
 ## Check the skill
 
 ```sh
 .venv/bin/python -m pip install '.[test]'
 .venv/bin/agentskills validate "$PWD"
-.venv/bin/python -m pytest -q tests/test_audit.py
+.venv/bin/python -m pytest -q tests/
 ```
 
 Tests cover deterministic behavior, not model accuracy. No benchmark or cross-harness compatibility claim is implied.

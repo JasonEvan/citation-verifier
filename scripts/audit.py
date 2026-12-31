@@ -38,8 +38,10 @@ def initialize(db, args):
     path = args.source.resolve(strict=True)
     if args.citation not in args.statement:
         raise ValueError('Citation marker missing from original statement')
-    claim = dict(id='CLM-001', statement=args.statement, atomic=args.claim,
+    claim = dict(id=getattr(args, 'claim_id', 'CLM-001'), statement=args.statement, atomic=args.claim,
                  location=args.location, citation=args.citation)
+    if hasattr(args, 'origin'):
+        claim['origin'] = args.origin
     check(claim, 'claim')
     pdf = path.suffix.lower() == '.pdf'
     source = dict(bibliography=args.reference, identifier=args.identifier,
