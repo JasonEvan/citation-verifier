@@ -4,6 +4,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import bibtexparser
+from identity import doi
 
 
 _YEAR = r'(?:18|19|20)\d{2}[a-z]?'
@@ -20,7 +21,6 @@ _SUPER_TRANS = str.maketrans('⁰¹²³⁴⁵⁶⁷⁸⁹⁻', '0123456789-')
 _HEADING = re.compile(r'^[ \t]*(?:#{1,6}[ \t]+|\\(?:section|chapter)\*?\{)?(?:references|bibliography|works cited|literature cited|daftar pustaka)[.:}# \t]*$', re.I | re.M)
 _NUMBERED_REF = re.compile(r'^\s*(?:\[(\d+)\]|(\d+)[.)])\s+(.+)')
 _BIBITEM = re.compile(r'^\s*\\bibitem(?:\[[^]]*\])?\{([^{}]+)\}\s*(.*)')
-_DOI = re.compile(r'\b10\.\d{4,9}/[^\s<>"}]+', re.I)
 
 
 def _author_year(text):
@@ -29,11 +29,6 @@ def _author_year(text):
     if not match:
         return None
     return match.group(1).casefold(), match.group(2).casefold()
-
-
-def _identifier(text):
-    match = _DOI.search(text)
-    return match.group().rstrip('.,;') if match else None
 
 
 def _numeric_keys(value):
@@ -64,7 +59,7 @@ def inventory(blocks: list[dict], bib: Path | None = None) -> dict:
 
     def add_reference(text, location, key=None, identifier=None, author_year=None):
         ref = {'id': f'REF-{len(references) + 1:03d}', 'bibliography': text,
-               'location': location, 'key': key, 'identifier': identifier or _identifier(text)}
+               'location': location, 'key': key, 'identifier': identifier or doi(text)}
         references.append(ref)
         ref['_author_year'] = author_year or _author_year(text)
 
@@ -122,6 +117,9 @@ def inventory(blocks: list[dict], bib: Path | None = None) -> dict:
                                if field not in ('ID', 'ENTRYTYPE'))
             full = f"@{entry['ENTRYTYPE']}{{{key}, {fields}}}"
             add_reference(full, f'{bib}:{key}', key, entry.get('doi') or entry.get('url'), ay)
+            references[-1]['fields'] = {field: entry[field] for field in
+                                        ('author', 'title', 'year', 'journal', 'booktitle', 'eprint') if field in entry}
+            references[-1]['fields']['type'] = entry['ENTRYTYPE']
         if not database.entries or database.comments:
             warnings.append('BibTeX may contain unparsed entries or comments; inspect the original file.')
 

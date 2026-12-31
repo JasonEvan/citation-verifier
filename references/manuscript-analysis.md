@@ -27,4 +27,4 @@ Run status and validate. Validation fails on pending candidates or no detected c
 
 ## Verify each selected source
 
-For each mapped association, run init-claim --inventory DIR --workdir FRESH_DIR --occurrence-id CIT-001 --claim-id CLM-001 --reference-id REF-001 --source FILE with the appropriate identity and access attestations. Continue the evidence workflow in SKILL.md. Review all sources individually before discussing collective support; do not count votes. Track outstanding pairs and conflicting results explicitly. There is no automatic combined verdict or manuscript-wide evidence report.
+Resolve each reference following SKILL.md. When a paper is selected, run init-claim --inventory DIR --workdir FRESH_DIR --occurrence-id CIT-001 --claim-id CLM-001 --reference-id REF-001 with the appropriate identity and access attestations. Continue the evidence workflow in SKILL.md. Review all sources individually before discussing collective support; do not count votes. Track outstanding pairs and conflicting results explicitly. There is no automatic combined verdict or manuscript-wide evidence report.

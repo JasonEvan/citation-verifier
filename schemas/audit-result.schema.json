@@ -92,6 +92,20 @@
         "empty_pages"
       ],
       "properties": {
+        "resolution": {
+          "type": "object",
+          "required": ["reference_id", "checked_at", "status", "checks", "issues", "notice_status", "notices", "source"],
+          "properties": {
+            "reference_id": {"type": "string", "pattern": "^REF-[0-9]{3,}$"},
+            "checked_at": {"type": "string"},
+            "status": {"enum": ["MATCHED", "LOCAL_CANDIDATE"]},
+            "checks": {"type": "object"},
+            "issues": {"type": "array", "items": {"type": "string"}},
+            "notice_status": {"type": "string"},
+            "notices": {"type": "array", "items": {"type": "object"}},
+            "source": {"type": "object", "required": ["sha256", "origin", "path"]}
+          }
+        },
         "bibliography": {
           "type": "string",
           "pattern": "\\S"

@@ -16,13 +16,23 @@ from manuscript import extract_inventory, review_inventory, select_pair
 def parser():
     cli = argparse.ArgumentParser(description='Inventory manuscript citations or check a claim against a local paper')
     commands = cli.add_subparsers(dest='command', required=True)
-    for name in ('extract', 'inventory', 'add-citation', 'claims', 'init-claim',
+    for name in ('extract', 'inventory', 'add-citation', 'claims', 'resolve', 'init-claim',
                  'init', 'status', 'search', 'submit', 'validate', 'report'):
         cmd = commands.add_parser(name)
         cmd.add_argument('--workdir', type=Path, required=True)
         if name == 'extract':
             cmd.add_argument('--manuscript', type=Path, required=True)
             cmd.add_argument('--bib', type=Path, help='Optional external BibTeX file')
+        elif name == 'resolve':
+            cmd.add_argument('--papers', type=Path, help='Directory of local PDF or text sources')
+            cmd.add_argument('--reference-id', help='Resolve only this bibliography entry')
+            mode = cmd.add_mutually_exclusive_group()
+            mode.add_argument('--online', action='store_true', help='Allow external bibliographic lookup')
+            mode.add_argument('--offline', action='store_true', help='Local files and cached responses only (default)')
+            cmd.add_argument('--download', action='store_true', help='Allow OA downloads with --online')
+            cmd.add_argument('--refresh', action='store_true', help='Refresh cached responses with --online')
+            cmd.add_argument('--max-mb', type=int, default=50)
+            cmd.add_argument('--timeout', type=float, default=20)
         elif name == 'inventory':
             cmd.add_argument('--section', choices=['all', 'blocks', 'references', 'occurrences'], default='all')
             cmd.add_argument('--offset', type=int, default=0)
@@ -41,7 +51,7 @@ def parser():
                 cmd.add_argument('--inventory', type=Path, required=True)
                 for field in ('occurrence-id', 'claim-id', 'reference-id'):
                     cmd.add_argument('--' + field, required=True)
-            cmd.add_argument('--source', type=Path, required=True)
+            cmd.add_argument('--source', type=Path, required=name == 'init')
             for field, default in [('identity', 'UNCONFIRMED'), ('access', 'PARTIAL_TEXT')]:
                 choices = SCHEMA['$defs']['reference']['properties'][field]['enum']
                 cmd.add_argument('--' + field, choices=choices, default=default)
@@ -72,7 +82,11 @@ def markdown(report):
         field(key.replace('_', ' ').title(), value)
     lines.extend(['', '## Local reference'])
     for key, value in source.items():
-        field(key.replace('_', ' ').title(), value)
+        if key == 'resolution':
+            for name, detail in value.items():
+                field(name.replace('_', ' ').title(), json.dumps(detail, ensure_ascii=False, indent=2))
+        else:
+            field(key.replace('_', ' ').title(), value)
     lines.extend(['', '## Evidence'])
     if not report['anchors']:
         lines.extend(['', 'No excerpt submitted.'])
@@ -85,7 +99,8 @@ def markdown(report):
     lines.extend(['', '## Review'])
     for key in ('explanation', 'limitations', 'revision', 'search_notes', 'review', 'human_review'):
         field(key.replace('_', ' ').title(), assessment[key])
-    lines.extend(['', 'Text anchors checked against local extraction. Identity, access and semantic judgment are reviewer assessments. Retraction status not checked.', ''])
+    lines.extend(['', 'Text anchors checked against local extraction. Identity, access and semantic judgment are reviewer assessments.',
+                  'Notice checks are provider-limited.' if 'resolution' in source else 'Retraction status not checked.', ''])
     return '\n'.join(lines)
 
 
@@ -124,10 +139,10 @@ def run(args):
     with closing(sqlite3.connect(path.as_uri() + '?mode=rw', uri=True)) as db, db:
         db.row_factory = sqlite3.Row
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='manuscript'").fetchone():
-            if args.command not in ('inventory', 'claims', 'add-citation', 'status', 'validate'):
+            if args.command not in ('inventory', 'claims', 'add-citation', 'status', 'validate', 'resolve'):
                 raise ValueError('Use init-claim in a separate workdir before verifying evidence')
             return review_inventory(db, args)
-        if args.command in ('inventory', 'claims', 'add-citation'):
+        if args.command in ('inventory', 'claims', 'add-citation', 'resolve'):
             raise ValueError('Expected an inventory workdir created with extract')
         if args.command == 'search':
             return search(db, args)

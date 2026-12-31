@@ -1,6 +1,6 @@
 # citation-verifier
 
-An offline Agent Skill for manuscript citation analysis and **one atomic claim against one local paper per evidence audit**. Python extracts candidate markers, indexes evidence and rejects invalid quotes, locations and verdict combinations. The agent interprets scope and meaning. No LLM API, network lookup or external database.
+An offline-first Agent Skill for manuscript citation analysis and **one atomic claim against one paper per evidence audit**. Python extracts markers, resolves references, indexes evidence and rejects invalid quotes, locations and verdict combinations. The agent interprets scope and meaning. No LLM API or external database required.
 
 ## Install
 
@@ -33,9 +33,10 @@ cv extract --workdir "$work" --manuscript "$demo/manuscript.md"
 cv inventory --workdir "$work"
 cv claims --workdir "$work" --input "$demo/claims.json"
 cv validate --workdir "$work"
+cv resolve --workdir "$work" --papers "$skill/examples/single-claim" --offline
 cv init-claim --inventory "$work" --workdir "$work/pair" \
   --occurrence-id CIT-001 --claim-id CLM-002 --reference-id REF-001 \
-  --source "$skill/examples/single-claim/source.txt" --identity CONFIRMED --access FULL_TEXT
+  --identity CONFIRMED --access FULL_TEXT
 cv search --workdir "$work/pair" --query 'accuracy'
 cv submit --workdir "$work/pair" --input "$skill/examples/single-claim/assessment.json"
 cv report --workdir "$work/pair"
@@ -44,6 +45,18 @@ cv report --workdir "$work/pair"
 One marker, two claims, one cited reference. Only the second claim has an evidence report. Use `inventory --workdir DIR` to export JSON on stdout; narrow with `--section occurrences|references|blocks`, `--limit` and `--offset`. Use `status` for counts. See [manuscript analysis](references/manuscript-analysis.md) for missed citations, ambiguous scope, incremental decisions and validation.
 
 Manuscripts: UTF-8 TXT, Markdown, LaTeX, DOCX and text PDF. Supply `--bib references.bib` explicitly; includes and macros are never executed. Recognizes common IEEE numeric groups/ranges, Vancouver parentheses/superscripts, APA/Harvard author-year and LaTeX citation commands. These are patterns, not proof of a style. Author-year matching uses first surname and year. Check multi-line entries, initials, PDF line wrapping, DOCX automatic numbering, footnotes, code/verbatim and figures manually. Blank PDF pages stop extraction. Manuscript and BibTeX hashes are checked on reuse. Inventories retain extracted text; store privately.
+
+## Resolve references
+
+After `extract`, run `cv resolve --workdir "$work" --papers ./papers --offline`. The command saves per-reference matches, conflicts, duplicate IDs, publication versions, source hashes and provider observations. Use `cv inventory --workdir "$work" --section references` to inspect them. Specify `--reference-id REF-001` for one item.
+
+Optional network access, only with permission:
+
+```sh
+cv resolve --workdir "$work" --papers ./papers --online --download --reference-id REF-001
+```
+
+`--online` enables [Crossref](https://www.crossref.org/documentation/retrieve-metadata/rest-api/) and [OpenAlex](https://developers.openalex.org/) metadata lookup. Set `OPENALEX_API_KEY` in the environment for OpenAlex; Crossref works independently. `--download` permits explicitly open-access PDFs when no suitable local paper was found. Use `--refresh` to renew cached observations. Network defaults: HTTPS only, 20 seconds per request, 4 MiB per registry response, 50 MiB per paper. Re-supply the local directory on every resolution run. See [resolution policy and limitations](references/reference-resolution.md) for identity checks, privacy, notices, cache and failure handling.
 
 ## Run the single-claim synthetic example
 
@@ -71,7 +84,7 @@ The example is manually annotated, not a model prediction. Expect `SUPPORTED`, p
 
 ## Conventions and limits
 
-- `init` takes a manual statement and location; `init-claim` imports them from a mapped occurrence. Reference papers must be UTF-8 `.txt` or text-based `.pdf`. No OCR, table reconstruction, publisher page labels, DOI resolution, retraction lookup or review orchestration. Inspect the original for layout, attribution and numerical accuracy. Empty source PDF pages downgrade access conservatively, including intentional blanks. Unreadable or encrypted files may require a readable local copy.
+- `init` takes a manual statement and location; `init-claim` imports them from a mapped occurrence. Reference papers must be UTF-8 `.txt` or text-based `.pdf`. No OCR, table reconstruction, publisher page labels or review orchestration. Inspect the original for layout, attribution and numerical accuracy. Empty source PDF pages downgrade access conservatively, including intentional blanks. Unreadable or encrypted files may require a readable local copy.
 - `--identity` defaults to `UNCONFIRMED`, `--access` to `PARTIAL_TEXT`; only reviewer-confirmed full text permits a verdict other than `UNVERIFIABLE`. Add `--identifier` if known. Record discrepancies in limitations. No automated check can establish the truth of these attestations.
 - SQLite FTS5 ranks any matching tokens; `--phrase` matches a token sequence, not punctuation. Omit `--query` to inspect all blocks in order. `--offset` starts at 0; `--limit` defaults to 8 (max 100). PDF indices and character offsets start at 0; passage IDs and blank-line block numbers start at 1. Block numbers reset on each page. PDF text may be one block per page. The first exact occurrence within a block is anchored. Quote enough context to disambiguate it.
 - Follow [the rubric](references/verification-rubric.md). Submit only the assessment object defined in [the schema](schemas/audit-result.schema.json) under `$defs.assessment`, not a whole report. Limit each quote to 600 characters or less if licensing requires. Locations are derived, not supplied. Use exact extracted text, including line breaks. Validation checks against the trusted local SQLite index and verifies the source SHA-256 before submission and reporting. It does not validate semantic relevance, completeness of searches or handwritten manuscript fields. Do not import another party's database.

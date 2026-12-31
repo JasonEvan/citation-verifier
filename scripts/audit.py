@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pypdf
 from jsonschema import Draft202012Validator
+from identity import doi, header
 
 SCHEMA = json.loads((Path(__file__).resolve().parents[1] / 'schemas/audit-result.schema.json').read_text(encoding='utf-8'))
 
@@ -48,11 +49,22 @@ def initialize(db, args):
                   identity=args.identity, access=args.access, path=str(path),
                   sha256=digest(path), parser=f'pypdf {pypdf.__version__}' if pdf else 'utf-8',
                   empty_pages=[])
+    if hasattr(args, 'resolution'):
+        source['resolution'] = args.resolution
+        if source['sha256'] != args.resolution['source']['sha256']:
+            raise ValueError('Resolved paper changed during registration')
+    expected_doi = doi(args.identifier) or doi(args.reference)
+    if args.identity == 'CONFIRMED' and doi(args.reference) and doi(args.reference) != expected_doi:
+        raise ValueError('DOI mismatch between reference and identifier')
     db.execute('BEGIN IMMEDIATE')
     db.execute('CREATE TABLE audit (claim TEXT, reference TEXT, assessment TEXT)')
     db.execute('CREATE VIRTUAL TABLE passages USING fts5(text, pdf_page_index UNINDEXED, paragraph UNINDEXED)')
     count = 0
     for page, text in extract(path):
+        if page in (None, 0) and expected_doi and args.identity == 'CONFIRMED':
+            observed = doi(header(text))
+            if observed and observed != expected_doi:
+                raise ValueError('DOI mismatch between source and intended reference')
         if not text.strip() and page is not None:
             source['empty_pages'].append(page)
         # Paragraphs are extraction blocks, not publisher paragraph numbers.
@@ -94,6 +106,9 @@ def enforce(assessment, source):
     if source['identity'] != 'CONFIRMED' or source['access'] != 'FULL_TEXT':
         if verdict != 'UNVERIFIABLE':
             raise ValueError('Limited access or unconfirmed identity requires UNVERIFIABLE')
+    issues = source.get('resolution', {}).get('issues', [])
+    if set(issues) & {'RETRACTED', 'CORRECTED'} and not assessment['human_review']:
+        raise ValueError('Publication notice requires human review')
     if verdict in ('SUPPORTED', 'PARTIALLY_SUPPORTED', 'OVERGENERALIZED') and 'supports' not in relations:
         raise ValueError('Missing supporting evidence')
     if verdict == 'SUPPORTED' and 'contradicts' in relations:

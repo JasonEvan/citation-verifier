@@ -8,6 +8,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 from audit import digest
+from resolution import resolve, stored
 
 
 DECISIONS = Draft202012Validator(json.loads(
@@ -150,6 +151,8 @@ def review_inventory(db, args):
     if args.command in ('claims', 'add-citation'):
         db.execute('BEGIN IMMEDIATE')
     data, decisions = _load(db)
+    if args.command == 'resolve':
+        return resolve(db, data['references'], args)
     if args.command == 'add-citation':
         return _add_candidate(db, data, args)
     if args.command == 'claims':
@@ -173,6 +176,10 @@ def review_inventory(db, args):
             if args.section in (section, 'all'):
                 end = args.offset + args.limit if args.limit else None
                 output[section] = data[section][args.offset:end]
+        if output.get('references'):
+            records = stored(db)
+            for ref in output['references']:
+                ref['resolution'] = records.get(ref['id'])
         for occurrence in output.get('occurrences', []):
             occurrence['decision'] = decisions.get(occurrence['id'])
     return output
@@ -182,6 +189,7 @@ def select_pair(args):
     path = args.inventory.resolve() / 'audit.sqlite3'
     with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True)) as db:
         data, decisions = _load(db)
+        resolution = stored(db).get(args.reference_id)
     _validate(data, decisions)
     claims = decisions.get(args.occurrence_id, {}).get('claims', [])
     selected = next((c for c in claims if c['id'] == args.claim_id and args.reference_id in c['reference_ids']), None)
@@ -192,5 +200,19 @@ def select_pair(args):
     args.claim = selected['atomic']
     args.statement, args.citation, args.location = (occurrence[k] for k in ('statement', 'citation', 'location'))
     args.reference, args.identifier = ref['bibliography'], ref['identifier']
+    if resolution:
+        if resolution['status'] in ('CONFLICT', 'AMBIGUOUS'):
+            raise ValueError('Resolve reference conflict before auditing this pair')
+        selected_source = resolution['source']
+        if selected_source:
+            args.source = args.source or Path(selected_source['path'])
+            if digest(args.source) != selected_source['sha256']:
+                raise ValueError('Source differs from resolved paper; resolve again')
+        elif args.source:
+            raise ValueError('No matching paper; rerun resolve with --papers before auditing')
+        args.identifier = resolution['doi'] or args.identifier
+        args.resolution = resolution
+    if not args.source:
+        raise ValueError('No local paper; specify --source or resolve with --papers')
     args.origin = dict(manuscript_sha256=data['inputs']['manuscript']['sha256'],
                        occurrence_id=args.occurrence_id, reference_id=args.reference_id)

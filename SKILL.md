@@ -1,7 +1,7 @@
 ---
 name: citation-verifier
-description: Inventory academic citations in PDF, DOCX, Markdown, LaTeX and text manuscripts, map references including BibTeX, decompose claims, and verify support against local papers. Use for citation audits, ambiguous scope, numerical claims, misattribution and traceable evidence reports.
-compatibility: Python 3.11+, SQLite with FTS5 and dependencies from pyproject.toml. Local files only; no network or model API required for auditing.
+description: Inventory academic citations in PDF, DOCX, Markdown, LaTeX and text manuscripts, resolve references including BibTeX, check publication notices and verify claim support against original papers. Use for citation audits, DOI mismatches, ambiguous scope, numerical claims, misattribution and evidence reports.
+compatibility: Python 3.11+, SQLite with FTS5 and dependencies from pyproject.toml. Offline by default. Optional Crossref and OpenAlex metadata and open-access PDFs. No model API required.
 ---
 
 # Citation verifier
@@ -18,6 +18,10 @@ compatibility: Python 3.11+, SQLite with FTS5 and dependencies from pyproject.to
 ## Manuscript requests
 
 Follow [manuscript analysis](references/manuscript-analysis.md) to extract candidates, inspect the bibliography, and submit atomic claims using [the decisions schema](schemas/claims.schema.json) and [worked example](examples/manuscript-audit/claims.json). Account for every marker. For each selected pair use init-claim instead of init in step 1 below. Never automatically apply the same verdict to all citations in a group.
+
+## Reference resolution
+
+Follow [reference resolution](references/reference-resolution.md). Use resolve with local papers first. Never enable external metadata requests or downloads without authorization. Inspect provider coverage, duplicate entries, identity conflicts, notices and publication versions. Metadata is not claim evidence. When a source is selected use init-claim without --source, retaining the file hash and provider observations. Do not bypass rejected mappings by starting an unrelated manual audit.
 
 ## Verify one claim against one paper
 
