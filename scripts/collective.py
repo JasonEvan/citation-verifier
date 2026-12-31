@@ -10,62 +10,72 @@ SCHEMA = json.loads((Path(__file__).resolve().parents[1] / 'schemas/collective.s
 VALIDATOR = Draft202012Validator(SCHEMA)
 
 
-def combine(data: dict, decisions: dict, claim_id: str, reports: list[dict],
-            submission: dict, resolutions: dict) -> dict:
-    """Return a synthesis, rejecting incomplete, stale, or unsafe submissions.
-
-    One finalized report is required per distinct reference, from any occurrence
-    that currently maps that reference to the claim. The reports are retained
-    intact; synthesis judgments are supplied by the caller, never voted on.
-    """
-    error = next(VALIDATOR.iter_errors(submission), None)
-    if error:
-        raise ValueError(f'{error.json_path}: {error.message}')
+def index_claims(data, decisions):
     _validate(data, decisions)
     occurrences = {item['id']: item for item in data['occurrences']}
     references = {item['id']: item for item in data['references']}
-    mappings = {}
-    atomic = None
-    for occurrence_id, decision in decisions.items():
-        if decision['status'] != 'MAPPED':
-            continue
-        for claim in decision['claims']:
-            if claim['id'] != claim_id:
-                continue
-            if atomic is None:
-                atomic = claim['atomic']
-            elif atomic != claim['atomic']:
-                raise ValueError('Inconsistent atomic claim')
-            for ref in claim['reference_ids']:
-                mappings.setdefault(ref, set()).add(occurrence_id)
-    if not mappings:
-        raise ValueError('No mapped references for claim')
+    claims = {}
+    for oid, decision in decisions.items():
+        for claim in decision.get('claims', []):
+            item = claims.setdefault(claim['id'], dict(atomic=claim['atomic'], mappings={}))
+            for rid in claim['reference_ids']:
+                item['mappings'].setdefault(rid, []).append(oid)
+    return occurrences, references, claims
 
+
+def _observations(record):
+    """Ignore lookup time and cache hits, but never ignore changed metadata or notices."""
+    if not record:
+        return record
+    stable = {k: v for k, v in record.items() if k != 'checked_at'}
+    if 'checks' in stable:
+        stable['checks'] = {provider: {k: v for k, v in check.items() if k != 'requests'}
+                            for provider, check in stable['checks'].items()}
+    return stable
+
+
+def check_link(index, manuscript_hash, resolutions, cid, rid, claim, reference):
+    occurrences, references, claims = index
+    origin = claim.get('origin', {})
+    oid = origin.get('occurrence_id')
+    if origin.get('reference_id') != rid or oid not in claims.get(cid, {}).get('mappings', {}).get(rid, []):
+        raise ValueError('Foreign or stale claim/reference occurrence mapping')
+    if (claim['id'] != cid or claim['atomic'] != claims[cid]['atomic'] or
+            origin.get('manuscript_sha256') != manuscript_hash or
+            any(claim[key] != occurrences[oid][key] for key in ('statement', 'citation', 'location'))):
+        raise ValueError(f'Stale claim provenance for {rid}')
+    expected = references[rid]
+    resolution = resolutions.get(rid)
+    identifier = (resolution.get('doi') or expected['identifier']) if resolution else expected['identifier']
+    if reference['bibliography'] != expected['bibliography'] or reference['identifier'] != identifier:
+        raise ValueError(f'Stale bibliography for {rid}')
+    if _observations(reference.get('resolution')) != _observations(resolution):
+        raise ValueError(f'Stale resolution for {rid}')
+    if resolution and (not resolution.get('source') or reference['sha256'] != resolution['source']['sha256']):
+        raise ValueError(f'Stale resolved source for {rid}')
+
+
+def combine(data: dict, decisions: dict, claim_id: str, reports: list[dict],
+            submission: dict, resolutions: dict, *, index=None) -> dict:
+    """Validate one reviewer synthesis, never determine a verdict by vote."""
+    error = next(VALIDATOR.iter_errors(submission), None)
+    if error:
+        raise ValueError(f'{error.json_path}: {error.message}')
+    index = index or index_claims(data, decisions)
+    if claim_id not in index[2]:
+        raise ValueError('No mapped references for claim')
+    atomic = index[2][claim_id]['atomic']
+    mappings = index[2][claim_id]['mappings']
+    if len(mappings) < 2:
+        raise ValueError('Collective synthesis requires multiple references')
     covered = {}
     for report in reports:
         claim, reference = report['claim'], report['reference']
         origin = claim.get('origin', {})
         ref = origin.get('reference_id')
-        occurrence_id = origin.get('occurrence_id')
-        if ref not in mappings or occurrence_id not in mappings[ref]:
-            raise ValueError('Foreign or stale claim/reference occurrence mapping')
+        check_link(index, data['inputs']['manuscript']['sha256'], resolutions, claim_id, ref, claim, reference)
         if ref in covered:
             raise ValueError(f'Duplicate report for {ref}')
-        occurrence = occurrences[occurrence_id]
-        if (claim['id'] != claim_id or claim['atomic'] != atomic or
-                origin.get('manuscript_sha256') != data['inputs']['manuscript']['sha256'] or
-                any(claim[key] != occurrence[key] for key in ('statement', 'citation', 'location'))):
-            raise ValueError(f'Stale claim provenance for {ref}')
-        expected = references[ref]
-        resolution = resolutions.get(ref)
-        identifier = (resolution.get('doi') or expected['identifier']) if resolution else expected['identifier']
-        if reference['bibliography'] != expected['bibliography'] or reference['identifier'] != identifier:
-            raise ValueError(f'Stale bibliography for {ref}')
-        if reference.get('resolution') != resolution:
-            raise ValueError(f'Stale resolution for {ref}')
-        if resolution and (not resolution.get('source') or
-                           reference['sha256'] != resolution['source']['sha256']):
-            raise ValueError(f'Stale resolved source for {ref}')
         covered[ref] = report
     if set(covered) != set(mappings):
         raise ValueError('Reports must cover every distinct mapped reference exactly once')

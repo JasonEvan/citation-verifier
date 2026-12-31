@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Manuscript citation audit report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "summary", "claims", "occurrences", "references"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "inputs": {"type": "object"},
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "atomic_claims", "audited_claims", "coverage", "processed_claims", "conclusive_claims", "conclusive_coverage", "bibliography_entries", "unique_references", "cited_references", "candidate_occurrences", "in_text_occurrences", "dispositions", "skipped_occurrences", "unresolved_occurrences", "verdict_distribution", "invalid_or_inconsistent_references", "inaccessible_references", "human_review_claims", "revision_claims", "limitations"],
+      "properties": {
+        "status": {"enum": ["COMPLETE", "INCOMPLETE"]},
+        "skipped_claims": {"$ref": "#/$defs/count"},
+        "unresolved_claims": {"$ref": "#/$defs/count"},
+        "pair_counts": {"$ref": "#/$defs/counts"},
+        "atomic_claims": {"$ref": "#/$defs/count"},
+        "audited_claims": {"$ref": "#/$defs/count"},
+        "coverage": {"$ref": "#/$defs/coverage"},
+        "processed_claims": {"$ref": "#/$defs/count"},
+        "conclusive_claims": {"$ref": "#/$defs/count"},
+        "conclusive_coverage": {"$ref": "#/$defs/coverage"},
+        "bibliography_entries": {"$ref": "#/$defs/count"},
+        "unique_references": {"$ref": "#/$defs/count"},
+        "cited_references": {"$ref": "#/$defs/count"},
+        "candidate_occurrences": {"$ref": "#/$defs/count"},
+        "in_text_occurrences": {"$ref": "#/$defs/count"},
+        "dispositions": {"$ref": "#/$defs/counts"},
+        "skipped_occurrences": {"$ref": "#/$defs/count"},
+        "unresolved_occurrences": {"$ref": "#/$defs/count"},
+        "verdict_distribution": {"$ref": "#/$defs/counts"},
+        "invalid_or_inconsistent_references": {"$ref": "#/$defs/count"},
+        "inaccessible_references": {"$ref": "#/$defs/count"},
+        "human_review_claims": {"$ref": "#/$defs/count"},
+        "revision_claims": {"$ref": "#/$defs/count"},
+        "limitations": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "claims": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
+    "occurrences": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["occurrence", "decision"], "properties": {"occurrence": {"type": "object"}, "decision": {"type": ["object", "null"]}}}},
+    "references": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["reference", "resolution", "invalid_or_inconsistent", "inaccessible"], "properties": {"reference": {"type": "object"}, "resolution": {"type": ["object", "null"]}, "invalid_or_inconsistent": {"type": "boolean"}, "inaccessible": {"type": "boolean"}}}}
+  },
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0},
+    "coverage": {"type": "number", "minimum": 0, "maximum": 1},
+    "counts": {"type": "object", "additionalProperties": {"$ref": "#/$defs/count"}},
+    "claim": {"type": "object", "additionalProperties": false,
+      "required": ["id", "atomic", "occurrences", "references", "synthesis", "verdict", "audited", "processed", "conclusive", "human_review", "revision"],
+      "properties": {
+        "id": {"type": "string"}, "atomic": {"type": "string"},
+        "occurrences": {"type": "array", "items": {"type": "object"}},
+        "references": {"type": "array", "items": {"$ref": "#/$defs/pair"}},
+        "synthesis": {"type": ["object", "null"]}, "verdict": {"type": ["string", "null"]},
+        "audited": {"type": "boolean"}, "processed": {"type": "boolean"},
+        "conclusive": {"type": "boolean"}, "human_review": {"type": "boolean"}, "revision": {"type": "boolean"}
+      }
+    },
+    "pair": {"type": "object", "additionalProperties": false,
+      "required": ["reference_id", "occurrence_ids", "reference", "resolution", "status", "reason", "report"],
+      "properties": {
+        "reference_id": {"type": "string"}, "occurrence_ids": {"type": "array", "items": {"type": "string"}},
+        "reference": {"type": "object"}, "resolution": {"type": ["object", "null"]},
+        "status": {"enum": ["FINAL", "PENDING", "SKIPPED", "ERROR", "BLOCKED", "REVIEW", "CONFLICT", "STALE"]},
+        "reason": {"type": ["string", "null"]}, "report": {"type": ["object", "null"]}
+      }
+    }
+  }
+}

@@ -6,7 +6,7 @@ compatibility: Python 3.11+, SQLite with FTS5 and dependencies from pyproject.to
 
 # Citation verifier
 
-**No verifiable evidence, no supported verdict.** Manuscript inventory and evidence verification are separate. Each evidence report covers one atomic claim against one local source. Never present an inventory or a partial review as a completed manuscript audit.
+**No verifiable evidence, no supported verdict.** Each pair covers one atomic claim against one local source. For manuscript audits, follow [batch and resume](references/batch.md): use `next` on the inventory, process one pair per context and run `report` on the inventory even when incomplete. Never treat queue exhaustion or pair coverage as a completed manuscript audit.
 
 ## Prepare
 

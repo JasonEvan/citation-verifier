@@ -214,6 +214,10 @@ def select_pair(args):
         raise ValueError('No mapped claim/reference pair for this occurrence')
     occurrence = next(o for o in data['occurrences'] if o['id'] == args.occurrence_id)
     ref = next(r for r in data['references'] if r['id'] == args.reference_id)
+    bind_pair(args, data, selected, occurrence, ref, resolution)
+
+
+def bind_pair(args, data, selected, occurrence, ref, resolution):
     args.claim = selected['atomic']
     args.statement, args.citation, args.location = (occurrence[k] for k in ('statement', 'citation', 'location'))
     args.reference, args.identifier = ref['bibliography'], ref['identifier']

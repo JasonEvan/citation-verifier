@@ -70,10 +70,28 @@ def _status(state, primary, reasons):
 
 def _details(state, primary, reasons):
     info = dict(status=_status(state, primary, reasons), reasons=reasons)
-    for key in ('mode', 'choice', 'rationale', 'secondary'):
+    for key in ('mode', 'choice', 'rationale', 'secondary', 'packet_path'):
         if key in state:
             info[key] = state[key]
     return info
+
+
+def checkpoint(db, hashes):
+    """Read the live pair transaction, not an old exported report."""
+    claim, source, primary = inspect_audit(db, hashes)
+    state = _state(db)
+    if state.get('packet'):
+        raise ValueError('A blind review packet cannot replace the primary audit')
+    if not primary:
+        return claim, source, 'PENDING', None, None
+    if state.get('secondary') and _status(state, primary, []) == 'DISAGREEMENT':
+        return claim, source, 'CONFLICT', None, None
+    first = None
+    if not state.get('secondary') and 'choice' not in state:
+        first = result(db, claim, source, primary)
+        if first['review']['reasons'] or state.get('token'):
+            return claim, source, 'REVIEW', state.get('packet_path'), None
+    return claim, source, 'FINAL', None, _final(db, claim, source, primary, state, first)
 
 
 def finalized(db):
@@ -81,10 +99,10 @@ def finalized(db):
     return _final(db, claim, source, primary, _state(db))
 
 
-def _final(db, claim, source, primary, state):
+def _final(db, claim, source, primary, state, first=None):
     if not primary:
         raise ValueError('No assessment submitted')
-    first = result(db, claim, source, primary)
+    first = first or result(db, claim, source, primary)
     info = _details(state, primary, first['review']['reasons'])
     if info['status'] not in ('NOT_REQUIRED', 'AGREED', 'RESOLVED', 'HUMAN_REVIEW_REQUIRED'):
         raise ValueError(f"Review {info['status']}: complete the review or escalate before finalization")
@@ -95,6 +113,7 @@ def _final(db, claim, source, primary, state):
         if state.get('choice') == 'second':
             report = second
     if state:
+        info.pop('packet_path', None)
         info.update(primary=primary, primary_anchors=first['anchors'])
     effective = dict(report['assessment'])
     if state.get('choice') == 'human':
@@ -130,6 +149,7 @@ def handle(db, args, claim, source, primary):
         if state or status != 'PENDING':
             raise ValueError('Expected a pending primary assessment without an existing packet')
         state['token'] = secrets.token_hex(16)
+        state['packet_path'] = str(args.output.resolve())
         _packet(db, args.output, claim, source, state['token'])
         _save(db, state)
         return dict(packet=str(args.output.resolve()))

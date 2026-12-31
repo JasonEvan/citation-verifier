@@ -143,9 +143,13 @@ def test_collective_rechecks_every_source(cv, tmp_path):
     with pytest.raises(ValueError, match='every distinct'):
         cv('collective', *args, data=submission)
     args += ('--pair', tmp_path / ids[1])
+    assert cv('next')['items'][0]['action'] == 'SYNTHESIZE'
+    assert cv('report')['summary']['status'] == 'INCOMPLETE'
     paths = cv('collective', *args, data=submission)
     assert json.loads(Path(paths['json']).read_text())['source_verdicts'] == dict.fromkeys(ids, 'SUPPORTED')
     assert 'Local nesting observed' in Path(paths['md']).read_text()
+    assert cv('report')['summary']['status'] == 'COMPLETE'
     source.write_text('Replaced after submission')
+    assert cv('report')['summary']['verdict_distribution'] == {}
     with pytest.raises(ValueError, match='Source changed'):
         cv('collective', *args, data=submission)

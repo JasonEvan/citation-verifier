@@ -20,6 +20,10 @@ ln -s "$PWD" "$HOME/.agents/skills/citation-verifier"
 
 For a single project use that project's `.agents/skills` instead. For other harnesses use their skill discovery directory or point the agent to `SKILL.md`. If copying instead of linking, create the virtual environment **after** copying. Never replace an existing installation blindly. In Codex, check `/skills` and invoke `$citation-verifier` with the exact statement, location, reference and local file. A repository-root SKILL.md alone does not register globally.
 
+## Resume a manuscript audit
+
+Version 0.6 tracks each `init-claim` or `batch` pair in the inventory. Use `next` to resume, `batch` for bounded preparation after checking the selected sources, and `report` on that inventory to export Markdown and [structured JSON](schemas/manuscript-report.schema.json). See [batch, checkpoint and recovery commands](references/batch.md). No background process, hosted model or vector database is required. **Pre-0.6 pair workdirs are not registered**: keep those reports separately and start fresh pair reviews before aggregating. Standalone `init` remains independent.
+
 ## Inventory a manuscript
 
 From the repository root, with the dependencies installed:
@@ -44,6 +48,8 @@ cv search --workdir "$work/second"
 cv submit --workdir "$work/second" --input "$skill/examples/single-claim/second-reading.json"
 cv review --workdir "$work/pair" --packet "$work/second" --mode NON_ISOLATED
 cv report --workdir "$work/pair"
+cv next --workdir "$work" --limit 2
+cv report --workdir "$work"   # INCOMPLETE, not a second copy of the pair report
 ```
 
 One marker, two claims, one cited reference. Only the second claim has an evidence report. Use `inventory --workdir DIR` to export JSON on stdout; narrow with `--section occurrences|references|blocks`, `--limit` and `--offset`. Use `status` for counts. See [manuscript analysis](references/manuscript-analysis.md) for missed citations, ambiguous scope, incremental decisions and validation.

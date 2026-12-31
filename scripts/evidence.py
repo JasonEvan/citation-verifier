@@ -98,15 +98,24 @@ def search(db, args):
     if filters:
         sql += ' WHERE ' + ' AND '.join(filters)
     sql += ' ORDER BY ' + ('bm25, ' if expressions else '') + 'p.rowid LIMIT ? OFFSET ?'
-    hits = [dict(r) for r in db.execute(sql, (*params, *_page(args)))]
-    logged = []
-    for hit in hits:
+    rows = db.execute(sql, (*params, *_page(args)))
+    budget = args.max_chars
+    if budget is not None and budget < 2:
+        raise ValueError('--max-chars must allow at least an empty JSON array')
+    hits, logged = [], []
+    for row in rows:
+        hit = dict(row)
         pid = hit['passage_id']
         if args.context:
             # Do not apply retrieval filters to neighbors: a qualification may be on the next page.
-            rows = db.execute(_SELECT + _FROM + ' WHERE p.rowid BETWEEN ? AND ? AND p.rowid != ? ORDER BY p.rowid',
-                              (pid - args.context, pid + args.context, pid))
-            hit['context'] = [dict(row) for row in rows]
+            neighbors = db.execute(_SELECT + _FROM + ' WHERE p.rowid BETWEEN ? AND ? AND p.rowid != ? ORDER BY p.rowid',
+                                   (pid - args.context, pid + args.context, pid))
+            hit['context'] = [dict(r) for r in neighbors]
+        if budget is not None:
+            budget -= len(json.dumps(hit, ensure_ascii=False)) + 2
+            if budget < 0:
+                raise ValueError('Search exceeds --max-chars; reduce --limit/--context or increase the budget')
+        hits.append(hit)
         logged.append(dict(passage_id=pid, context=[r['passage_id'] for r in hit.get('context', [])]))
     options = {k: v for k, v in vars(args).items() if k not in ('command', 'workdir')}
     db.execute('INSERT INTO searches(params,hits) VALUES (?,?)', (json.dumps(options), json.dumps(logged)))

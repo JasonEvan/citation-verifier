@@ -9,6 +9,7 @@ from identity import doi, header
 from evidence import anchor, prepare
 from passages import blocks
 from semantics import evaluate
+import source_cache
 
 SCHEMA = json.loads((Path(__file__).resolve().parents[1] / 'schemas/audit-result.schema.json').read_text(encoding='utf-8'))
 
@@ -65,9 +66,33 @@ def initialize(db, args):
         if not pdf:
             raise ValueError('OCR requires a PDF source')
         source['ocr'] = dict(mode=args.ocr, language=args.ocr_language, pages=[], warnings=[])
+    inventory = getattr(args, 'inventory', None)
+    cache_key = source_cache.key(source['sha256'], path.suffix.lower(), args.ocr, args.ocr_language) if isinstance(inventory, Path) else None
+    cached = source_cache.load(inventory, cache_key) if cache_key else None
+    if cached is not None:
+        ocr = cached['ocr']
+        if ((args.ocr == 'off' and ocr is not None)
+                or (args.ocr != 'off' and (ocr is None or ocr['mode'] != args.ocr
+                                           or ocr['language'] != args.ocr_language))):
+            cached = None
     count = 0
     section = None
-    for page, text in extract(path):
+    rows = []
+    cache_size = 0
+    first_text = ''
+    if cached is not None:
+        if expected_doi and args.identity == 'CONFIRMED':
+            observed = doi(header(cached['header']))
+            if observed and observed != expected_doi:
+                raise ValueError('DOI mismatch between source and intended reference')
+        source['empty_pages'] = cached['empty_pages']
+        if args.ocr != 'off':
+            source['ocr'] = cached['ocr']
+        for text, page, number, section, table, figure, used_ocr in cached['passages']:
+            pid = db.execute('INSERT INTO passages VALUES (?,?,?)', (text, page, number)).lastrowid
+            db.execute('INSERT INTO locations VALUES (?,?,?,?,?)', (pid, section, table, figure, used_ocr))
+            count += 1
+    for page, text in (() if cached is not None else extract(path)):
         used_ocr = False
         if args.ocr == 'force' or (args.ocr == 'auto' and not text.strip()):
             from page_images import ocr
@@ -84,6 +109,8 @@ def initialize(db, args):
                     source['ocr']['pages'].append(page)
                 else:
                     source['ocr']['warnings'].append(f'PDF index {page}: OCR produced no text')
+        if page in (None, 0):
+            first_text = header(text)
         if page in (None, 0) and expected_doi and args.identity == 'CONFIRMED':
             observed = doi(header(text))
             if observed and observed != expected_doi:
@@ -96,13 +123,26 @@ def initialize(db, args):
             db.execute('INSERT INTO locations VALUES (?,?,?,?,?)',
                        (pid, section, block['table'], block['figure'], used_ocr))
             count += 1
+            if cache_key and rows is not None:
+                row = [block['text'], page, number, section, block['table'], block['figure'], used_ocr]
+                cache_size += sum(len(value) * 6 if isinstance(value, str) else 32 for value in row)
+                if cache_size > source_cache._LIMIT // 2:
+                    rows = None
+                else:
+                    rows.append(row)
     if not count:
         source['access'] = 'EXTRACTION_FAILED'
     elif source['empty_pages'] and source['access'] == 'FULL_TEXT':
         source['access'] = 'PARTIAL_TEXT'
     check(source, 'reference')
     db.execute('INSERT INTO audit VALUES (?,?,NULL)', (json.dumps(claim), json.dumps(source)))
-    return dict(claim=claim, reference=source, passages=count)
+    if cache_key and cached is None and rows is not None and digest(path) == source['sha256']:
+        source_cache.store(inventory, cache_key, dict(header=first_text, empty_pages=source['empty_pages'],
+                                                     ocr=source.get('ocr'), passages=rows))
+    result = dict(claim=claim, reference=source, passages=count)
+    if isinstance(inventory, Path):
+        result['cache_hit'] = cached is not None
+    return result
 
 
 def enforce(assessment, source):
@@ -154,9 +194,16 @@ def result(db, claim, source, assessment, *, reviewer=False, check_search=True):
                 reference=source, assessment=assessment, anchors=anchors, review=dict(reasons=reasons))
 
 
-def inspect_audit(db):
+def inspect_audit(db, hashes=None):
     row = db.execute('SELECT * FROM audit').fetchone()
     claim, source, assessment = (json.loads(value) if value else None for value in row)
-    if digest(Path(source['path'])) != source['sha256']:
+    path = Path(source['path'])
+    if hashes is None:
+        observed = digest(path)
+    else:
+        if path not in hashes:
+            hashes[path] = digest(path)
+        observed = hashes[path]
+    if observed != source['sha256']:
         raise ValueError('Source changed since indexing; start a new audit')
     return claim, source, assessment

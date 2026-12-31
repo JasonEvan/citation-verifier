@@ -12,7 +12,8 @@ from pypdf.errors import PyPdfError
 
 from audit import SCHEMA, initialize, inspect_audit
 from evidence import history, prepare, search
-from manuscript import collective_review, extract_inventory, review_inventory, select_pair
+from manuscript import collective_review, extract_inventory, review_inventory
+from workspace import create
 from reviews import handle
 
 
@@ -21,12 +22,31 @@ def parser():
     commands = cli.add_subparsers(dest='command', required=True)
     for name in ('extract', 'inventory', 'add-citation', 'claims', 'resolve', 'init-claim',
                  'init', 'status', 'search', 'history', 'render', 'submit', 'validate', 'report',
-                 'review-packet', 'review', 'reconcile', 'collective'):
+                 'review-packet', 'review', 'reconcile', 'collective', 'next', 'batch', 'skip-pair'):
         cmd = commands.add_parser(name)
         cmd.add_argument('--workdir', type=Path, required=True)
         if name == 'extract':
             cmd.add_argument('--manuscript', type=Path, required=True)
             cmd.add_argument('--bib', type=Path, help='Optional external BibTeX file')
+        elif name == 'next':
+            cmd.add_argument('--limit', type=int, default=5)
+            cmd.add_argument('--offset', type=int, default=0)
+            cmd.add_argument('--max-chars', type=int, default=12000)
+            cmd.add_argument('--action', choices=['MAP', 'RESOLVE', 'ATTEST', 'ASSESS', 'REVIEW', 'CONFLICT',
+                                                  'SYNTHESIZE', 'ERROR', 'STALE'])
+        elif name == 'batch':
+            cmd.add_argument('--input', type=Path, required=True, help='SHA-bound per-reference attestations')
+            cmd.add_argument('--limit', type=int, default=5)
+            cmd.add_argument('--max-mb', type=int, default=50)
+            cmd.add_argument('--retry', action='store_true', help='Include failed and stale pairs')
+            cmd.add_argument('--ocr', choices=['off', 'auto', 'force'], default='off')
+            cmd.add_argument('--ocr-language', default='eng')
+        elif name == 'skip-pair':
+            cmd.add_argument('--claim-id', required=True)
+            cmd.add_argument('--reference-id', required=True)
+            action = cmd.add_mutually_exclusive_group(required=True)
+            action.add_argument('--reason')
+            action.add_argument('--restore', action='store_true')
         elif name == 'resolve':
             cmd.add_argument('--papers', type=Path, help='Directory of local PDF or text sources')
             cmd.add_argument('--reference-id', help='Resolve only this bibliography entry')
@@ -37,6 +57,8 @@ def parser():
             cmd.add_argument('--refresh', action='store_true', help='Refresh cached responses with --online')
             cmd.add_argument('--max-mb', type=int, default=50)
             cmd.add_argument('--timeout', type=float, default=20)
+            cmd.add_argument('--limit', type=int)
+            cmd.add_argument('--offset', type=int, default=0)
         elif name == 'inventory':
             cmd.add_argument('--section', choices=['all', 'blocks', 'references', 'occurrences'], default='all')
             cmd.add_argument('--offset', type=int, default=0)
@@ -69,6 +91,7 @@ def parser():
             cmd.add_argument('--offset', type=int, default=0)
             if name == 'search':
                 cmd.add_argument('--query', help='Match any token; omit to browse in document order')
+                cmd.add_argument('--max-chars', type=int, help='Bound JSON output without cutting excerpts')
                 cmd.add_argument('--phrase', action='store_true')
                 cmd.add_argument('--section', help='Heading substring')
                 cmd.add_argument('--table', nargs='?', const='', help='Any table or an exact label')
@@ -193,29 +216,36 @@ def render_page(db, args, source):
 def run(args):
     workdir = args.workdir.resolve()
     path = workdir / 'audit.sqlite3'
+    if path.is_symlink():
+        raise ValueError('Refusing a symlinked database')
     if args.command == 'init-claim':
-        select_pair(args)
-    if args.command in ('init', 'init-claim', 'extract'):
-        workdir.mkdir(parents=True, exist_ok=True, mode=0o700)
-        path.touch(mode=0o600, exist_ok=False)
-        try:
-            with closing(sqlite3.connect(path)) as db, db:
-                return extract_inventory(db, args) if args.command == 'extract' else initialize(db, args)
-        except Exception:
-            path.unlink(missing_ok=True)
-            raise
+        from schedule import start_pair
+        return start_pair(args)
+    if args.command in ('init', 'extract'):
+        return create(workdir, extract_inventory if args.command == 'extract' else initialize, args)
     with closing(sqlite3.connect(path.as_uri() + '?mode=rw', uri=True)) as db, db:
         db.row_factory = sqlite3.Row
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='manuscript'").fetchone():
+            if args.command in ('next', 'batch', 'skip-pair', 'report'):
+                from schedule import run_inventory
+                output = run_inventory(db, args)
+                if args.command == 'report':
+                    from manuscript_report import markdown as render_manuscript
+                    paths = export(workdir, output, name='manuscript', renderer=render_manuscript)
+                    return dict(paths, summary=output['summary'])
+                return output
             if args.command == 'collective':
                 from collective import markdown as render_collective
+                from schedule import save_synthesis
+                db.execute('BEGIN IMMEDIATE')
                 combined = collective_review(db, args)
+                save_synthesis(db, combined, args.pair)
                 paths = export(workdir, combined, name=f'collective-{args.claim_id}', renderer=render_collective)
                 return dict(paths, verdict=combined['verdict'], human_review=combined['human_review'])
             if args.command not in ('inventory', 'claims', 'add-citation', 'status', 'validate', 'resolve'):
                 raise ValueError('Use init-claim in a separate workdir before verifying evidence')
             return review_inventory(db, args)
-        if args.command in ('inventory', 'claims', 'add-citation', 'resolve', 'collective'):
+        if args.command in ('inventory', 'claims', 'add-citation', 'resolve', 'collective', 'next', 'batch', 'skip-pair'):
             raise ValueError('Expected an inventory workdir created with extract')
         if args.command in ('submit', 'review-packet', 'review', 'reconcile'):
             db.execute('BEGIN IMMEDIATE')

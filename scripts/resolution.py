@@ -206,17 +206,29 @@ def resolve(db, references, args):
     profiles = {ref['id']: profile(ref) for ref in references}
     if args.reference_id and args.reference_id not in profiles:
         raise ValueError('Unknown reference')
+    if args.offset < 0 or args.limit is not None and not 1 <= args.limit <= 100:
+        raise ValueError('Expected nonnegative offset and limit 1..100')
+    if args.reference_id and (args.offset or args.limit):
+        raise ValueError('Use either --reference-id or pagination')
     duplicates = _duplicates(profiles)
     warnings = []
     cache = Cache(db, args)
     local = _local_files(args.papers, cache.limit, warnings)
     db.execute('CREATE TABLE IF NOT EXISTS resolutions (id TEXT PRIMARY KEY, data TEXT NOT NULL)')
     records = []
-    for ref in references:
+    end = args.offset + args.limit if args.limit else None
+    for ref in references[args.offset:end]:
         rid = ref['id']
         if args.reference_id and rid != args.reference_id:
             continue
-        record = _resolve(ref, profiles[rid], local, duplicates[rid], cache, args)
+        try:
+            record = _resolve(ref, profiles[rid], local, duplicates[rid], cache, args)
+        except (OSError, ValueError, PyPdfError) as exc:
+            db.rollback()
+            record = dict(reference_id=rid, checked_at=timestamp(), doi=profiles[rid]['doi'],
+                          status='ERROR', notice_status='UNAVAILABLE', notices=[], checks={},
+                          issues=['IDENTITY_UNCONFIRMED', 'FULL_TEXT_UNAVAILABLE'], source=None,
+                          warnings=[str(exc)])
         db.execute('INSERT OR REPLACE INTO resolutions VALUES (?,?)', (rid, json.dumps(record)))
         db.commit()
         records.append(record)
