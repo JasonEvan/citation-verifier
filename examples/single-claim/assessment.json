@@ -1,0 +1,16 @@
+{
+  "verdict": "SUPPORTED",
+  "evidence": [
+    {
+      "passage_id": 3,
+      "quote": "Accuracy increased from 70% to 82% on the 120 classroom images.",
+      "relation": "supports"
+    }
+  ],
+  "explanation": "The baseline, final accuracy and sample match. The claim does not extend to other datasets.",
+  "limitations": "Synthetic single-sample experiment; no external validation.",
+  "revision": null,
+  "review": "NOT_REQUIRED",
+  "human_review": false,
+  "search_notes": "Read all four passages including methods and limitations. No conflicting result."
+}

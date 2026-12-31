@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Single claim local citation audit",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "scope",
+    "claim",
+    "reference",
+    "assessment",
+    "anchors"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "scope": {
+      "const": "one claim, one local reference"
+    },
+    "claim": {
+      "$ref": "#/$defs/claim"
+    },
+    "reference": {
+      "$ref": "#/$defs/reference"
+    },
+    "assessment": {
+      "$ref": "#/$defs/assessment"
+    },
+    "anchors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/anchor"
+      }
+    }
+  },
+  "$defs": {
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "statement",
+        "atomic",
+        "location",
+        "citation"
+      ],
+      "properties": {
+        "id": {
+          "const": "CLM-001"
+        },
+        "statement": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "atomic": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "location": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "citation": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bibliography",
+        "identifier",
+        "identity",
+        "access",
+        "path",
+        "sha256",
+        "parser",
+        "empty_pages"
+      ],
+      "properties": {
+        "bibliography": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "identity": {
+          "enum": [
+            "CONFIRMED",
+            "UNCONFIRMED",
+            "MISMATCH"
+          ]
+        },
+        "access": {
+          "enum": [
+            "FULL_TEXT",
+            "PARTIAL_TEXT",
+            "ABSTRACT_ONLY",
+            "METADATA_ONLY",
+            "EXTRACTION_FAILED"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "parser": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "empty_pages": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "explanation",
+        "limitations",
+        "revision",
+        "review",
+        "human_review",
+        "search_notes",
+        "evidence"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "SUPPORTED",
+            "PARTIALLY_SUPPORTED",
+            "OVERGENERALIZED",
+            "UNSUPPORTED",
+            "CONTRADICTED",
+            "MISATTRIBUTED",
+            "UNVERIFIABLE",
+            "AMBIGUOUS"
+          ]
+        },
+        "explanation": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "limitations": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "review": {
+          "enum": [
+            "NOT_REQUIRED",
+            "INDEPENDENT",
+            "SECOND_PASS",
+            "PENDING"
+          ]
+        },
+        "human_review": {
+          "type": "boolean"
+        },
+        "search_notes": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "passage_id",
+        "quote",
+        "relation"
+      ],
+      "properties": {
+        "passage_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "quote": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "relation": {
+          "enum": [
+            "supports",
+            "contradicts",
+            "context"
+          ]
+        }
+      }
+    },
+    "anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "passage_id",
+        "quote",
+        "relation",
+        "pdf_page_index",
+        "paragraph",
+        "character_offset"
+      ],
+      "properties": {
+        "passage_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "quote": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "relation": {
+          "enum": [
+            "supports",
+            "contradicts",
+            "context"
+          ]
+        },
+        "pdf_page_index": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "paragraph": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "character_offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

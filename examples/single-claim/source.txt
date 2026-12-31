@@ -1,0 +1,7 @@
+A. Example (2025). Classroom accuracy pilot. Synthetic Studies, 1, 1–2.
+
+Methods: We tested a classifier on 120 classroom images. No other dataset was used.
+
+Results: Accuracy increased from 70% to 82% on the 120 classroom images.
+
+Limitations: Performance outside this sample is unknown.

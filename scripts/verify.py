@@ -1,0 +1,130 @@
+"""Run from any workspace with the interpreter configured for this skill."""
+import argparse
+import json
+import sqlite3
+import sys
+from contextlib import closing
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from pypdf.errors import PyPdfError
+
+from audit import SCHEMA, initialize, inspect_audit, result, search
+
+
+def parser():
+    cli = argparse.ArgumentParser(description='Check one claim against one local paper')
+    commands = cli.add_subparsers(dest='command', required=True)
+    for name in ('init', 'status', 'search', 'submit', 'validate', 'report'):
+        cmd = commands.add_parser(name)
+        cmd.add_argument('--workdir', type=Path, required=True)
+        if name == 'init':
+            for field in ('claim', 'statement', 'citation', 'location', 'reference'):
+                cmd.add_argument('--' + field, required=True)
+            cmd.add_argument('--identifier', help='Known DOI or canonical URL')
+            cmd.add_argument('--source', type=Path, required=True)
+            for field, default in [('identity', 'UNCONFIRMED'), ('access', 'PARTIAL_TEXT')]:
+                choices = SCHEMA['$defs']['reference']['properties'][field]['enum']
+                cmd.add_argument('--' + field, choices=choices, default=default)
+        elif name == 'search':
+            cmd.add_argument('--query', help='Match any token; omit to browse in document order')
+            cmd.add_argument('--phrase', action='store_true')
+            cmd.add_argument('--limit', type=int, default=8)
+            cmd.add_argument('--offset', type=int, default=0)
+        elif name == 'submit':
+            cmd.add_argument('--input', type=Path, required=True)
+    return cli
+
+
+def markdown(report):
+    claim, source, assessment = (report[k] for k in ('claim', 'reference', 'assessment'))
+    lines = ['# Citation audit — CLM-001', '', '**Scope:** one claim, one local reference. Not a manuscript audit.',
+             '', '## ' + assessment['verdict']]
+
+    def field(label, value):
+        # Render untrusted document content as literal blocks, never active Markdown.
+        lines.extend(['', f'**{label}**', ''])
+        text = 'Not provided' if value is None else str(value)
+        lines.extend('    ' + line for line in text.splitlines())
+
+    for key in ('statement', 'atomic', 'location', 'citation'):
+        field('Atomic claim' if key == 'atomic' else key.title(), claim[key])
+    lines.extend(['', '## Local reference'])
+    for key, value in source.items():
+        field(key.replace('_', ' ').title(), value)
+    lines.extend(['', '## Evidence'])
+    if not report['anchors']:
+        lines.extend(['', 'No excerpt submitted.'])
+    for item in report['anchors']:
+        page = item['pdf_page_index']
+        label = f"{item['relation']} — passage {item['passage_id']}, block {item['paragraph']}, offset {item['character_offset']}"
+        if page is not None:
+            label += f', PDF index {page} (viewer page {page + 1}, not printed page)'
+        field(label, item['quote'])
+    lines.extend(['', '## Review'])
+    for key in ('explanation', 'limitations', 'revision', 'search_notes', 'review', 'human_review'):
+        field(key.replace('_', ' ').title(), assessment[key])
+    lines.extend(['', 'Text anchors checked against local extraction. Identity, access and semantic judgment are reviewer assessments. Retraction status not checked.', ''])
+    return '\n'.join(lines)
+
+
+def export(workdir, report):
+    folder = workdir / 'reports'
+    folder.mkdir(exist_ok=True)
+    if folder.is_symlink():
+        raise ValueError('Refusing a symlinked output directory')
+    paths = {}
+    for name, text in [('audit-result.json', json.dumps(report, ensure_ascii=False, indent=2) + '\n'),
+                       ('audit-report.md', markdown(report))]:
+        dest = folder / name
+        if dest.resolve() == Path(report['reference']['path']):
+            raise ValueError('Refusing to overwrite source')
+        with NamedTemporaryFile('w', encoding='utf-8', dir=folder, delete=False) as stream:
+            stream.write(text)
+        Path(stream.name).replace(dest)
+        paths[dest.suffix[1:]] = str(dest)
+    return paths
+
+
+def run(args):
+    workdir = args.workdir.resolve()
+    path = workdir / 'audit.sqlite3'
+    if args.command == 'init':
+        workdir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        path.touch(mode=0o600, exist_ok=False)
+        try:
+            with closing(sqlite3.connect(path)) as db, db:
+                return initialize(db, args)
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+    with closing(sqlite3.connect(path.as_uri() + '?mode=rw', uri=True)) as db, db:
+        db.row_factory = sqlite3.Row
+        if args.command == 'search':
+            return search(db, args)
+        if args.command == 'submit':
+            db.execute('BEGIN IMMEDIATE')
+        claim, source, assessment = inspect_audit(db)
+        if args.command == 'status':
+            return dict(claim=claim, reference=source, assessment=assessment)
+        if args.command == 'submit':
+            if assessment is not None:
+                raise ValueError('Already assessed; use a fresh workdir for a new review')
+            assessment = json.loads(args.input.read_text(encoding='utf-8'))
+            report = result(db, claim, source, assessment)
+            db.execute('UPDATE audit SET assessment=?', (json.dumps(assessment),))
+        else:
+            if assessment is None:
+                raise ValueError('No assessment submitted')
+            report = result(db, claim, source, assessment)
+        if args.command == 'report':
+            return export(workdir, report)
+        return dict(valid=True, verdict=assessment['verdict'], anchors=len(report['anchors']))
+
+
+if __name__ == '__main__':
+    try:
+        print(json.dumps(run(parser().parse_args()), ensure_ascii=False))
+    except (ValueError, OSError, sqlite3.Error, PyPdfError, OverflowError) as exc:
+        print(json.dumps({'error': str(exc)}), file=sys.stderr)
+        sys.exit(1)
