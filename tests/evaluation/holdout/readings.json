@@ -1,0 +1,1073 @@
+[
+  {
+    "id": "11",
+    "primary": {
+      "verdict": "SUPPORTED",
+      "explanation": "The software paper explicitly identifies Carl as a Python toolbox for likelihood-free inference, directly supporting the claim.",
+      "quote": "Carl is a toolbox for likelihood-free inference in Python.",
+      "relation": "supports",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false,
+        "limitations": "No material scope mismatch or conflicting evidence is present in the supplied paper."
+      }
+    },
+    "secondary": {
+      "verdict": "SUPPORTED",
+      "explanation": "The paper is explicitly the JOSS article for Carl (DOI 10.21105/joss.00011), and its Summary directly identifies Carl as a Python toolbox for likelihood-free inference; the claim makes no causal assertion.",
+      "quote": "Carl is a toolbox for likelihood-free inference in Python.",
+      "relation": "supports",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "smol"
+  },
+  {
+    "id": "12",
+    "primary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly describes its implementation as constructing an approximate Euclidean minimum spanning tree, directly contradicting the claim that it requires an exact tree.",
+      "quote": "an efficiently-constructed approximate Euclidean minimum spanning tree",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "scope": "The paper describes the same clustering implementation and directly specifies that its minimum spanning tree is approximate.",
+        "causality": "This is a descriptive software-method claim, not a causal claim.",
+        "attribution": "The approximation characterization appears in the authors' own Summary.",
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false
+      }
+    },
+    "secondary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly describes the package as implementing clustering via an efficiently constructed approximate Euclidean minimum spanning tree, directly opposing the claim that it requires an exact MST.",
+      "quote": "This package contains a Python implementation of a clustering algorithm based on\nan efficiently-constructed approximate Euclidean minimum spanning tree",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "smol"
+  },
+  {
+    "id": "16",
+    "primary": {
+      "verdict": "SUPPORTED",
+      "explanation": "The paper explicitly states that its code extends the relativistic Riemann problem solutions to include a reaction term.",
+      "quote": "This code extends standard exact solutions of the relativistic Riemann Problem to include\na reaction term.",
+      "relation": "supports",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "scope": "The quoted sentence directly identifies the software's extension of the relativistic Riemann problem with a reaction term, matching the claim.",
+        "causality": "The claim concerns a software capability and makes no causal assertion.",
+        "attribution": "The statement is the authors' own description of the R3D2 code.",
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false
+      }
+    },
+    "secondary": {
+      "verdict": "SUPPORTED",
+      "explanation": "The identity-matched paper directly states that R3D2 extends exact solutions of the relativistic Riemann problem to include a reaction term; no conflicting evidence appears in the supplied full text.",
+      "quote": "This code extends standard exact solutions of the relativistic Riemann Problem to include\na reaction term.",
+      "relation": "supports",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow"
+  },
+  {
+    "id": "17",
+    "primary": {
+      "verdict": "OVERGENERALIZED",
+      "explanation": "The paper describes simplified synthetic applications whose runtime and I/O are close to those of real applications, not applications that exactly reproduce them; the universal quantifier and exactness therefore exceed the stated result.",
+      "quote": "Application Skeleton is a simple and powerful tool to build simplified synthetic science\nand engineering applications (for example, modeling and simulation, data analysis) with\nruntime and I/O close to that of the real applications.",
+      "relation": "supports",
+      "scope": "NARROWER",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "population": {
+          "status": "PARTIAL",
+          "evidence": "The statement applies to generated synthetic applications generally.",
+          "explanation": "The paper describes a tool generating simplified synthetic applications, but does not establish exact runtime or I/O equivalence for every generated application."
+        },
+        "intervention": {
+          "status": "EXACT",
+          "evidence": "Application Skeleton generates simplified synthetic science and engineering applications.",
+          "explanation": "The intervention is the paper's Application Skeleton tool."
+        },
+        "comparison": {
+          "status": "NARROWER",
+          "evidence": "runtime and I/O close to that of the real applications",
+          "explanation": "The supported comparison is closeness, not exact reproduction."
+        },
+        "baseline": {
+          "status": "UNCLEAR",
+          "evidence": "",
+          "explanation": "The summary does not specify a quantitative baseline or tolerance for runtime and I/O."
+        },
+        "dataset": {
+          "status": "UNCLEAR",
+          "evidence": "",
+          "explanation": "No dataset-wide validation of exact reproduction is provided in the supplied passages."
+        },
+        "assumptions": {
+          "status": "UNCLEAR",
+          "evidence": "",
+          "explanation": "The supplied passages do not state the assumptions under which exact equivalence could hold."
+        },
+        "outcome": {
+          "status": "NARROWER",
+          "evidence": "runtime and I/O close to that of the real applications",
+          "explanation": "The paper directly supports approximate similarity in runtime and I/O only."
+        },
+        "time": {
+          "status": "UNCLEAR",
+          "evidence": "",
+          "explanation": "No temporal scope or period over which equivalence is asserted is specified."
+        },
+        "quantifier": {
+          "status": "PARTIAL",
+          "evidence": "Application Skeleton can generate bag-of-task, (iterative) map-reduce, and (iterative) multistage workflow applications.",
+          "explanation": "Several application types are identified, but the supplied text does not support the universal word 'Every' or exact equality."
+        },
+        "uncertainty": {
+          "status": "PARTIAL",
+          "evidence": "",
+          "explanation": "No uncertainty estimates or tolerances are reported for runtime and I/O differences."
+        },
+        "significance": {
+          "status": "UNCLEAR",
+          "evidence": "",
+          "explanation": "The supplied passages contain no statistical significance assessment."
+        },
+        "limitations": {
+          "status": "PARTIAL",
+          "evidence": "simplified synthetic science\nand engineering applications",
+          "explanation": "The applications are explicitly simplified, which supports a qualification against an unqualified exact-reproduction claim."
+        }
+      },
+      "counterevidence": {
+        "status": "RECONCILED",
+        "evidence": "The same summary qualifies the applications as simplified and says their runtime and I/O are 'close to' those of real applications.",
+        "explanation": "This wording directly narrows the claim: similarity is supported, whereas exact universal reproduction is not."
+      },
+      "high_risk": false
+    },
+    "secondary": {
+      "verdict": "OVERGENERALIZED",
+      "explanation": "The paper describes synthetic applications with runtime and I/O close to real applications, not exact reproduction for every generated application.",
+      "quote": "runtime and I/O close to that of the real applications",
+      "relation": "supports",
+      "scope": "NARROWER",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "smol",
+    "secondary_rejected": {
+      "verdict": "OVERGENERALIZED",
+      "explanation": "The paper describes generated applications as having runtime and I/O close to real applications, not exactly reproducing them for every application.",
+      "quote": "with runtime and I/O close to that of the real applications.",
+      "relation": "supports",
+      "scope": "NARROWER",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    }
+  },
+  {
+    "id": "21",
+    "primary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper credits the Unicode Consortium with developing the algorithm; the paper describes pyuca as an implementation of it.",
+      "quote": "The Unicode Consortium has developed the Unicode\nCollation Algorithm",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "MISATTRIBUTED",
+      "explanation": "The paper credits the Unicode Consortium with developing the algorithm; Tauber’s paper presents a Python implementation.",
+      "quote": "The Unicode Consortium has developed the Unicode",
+      "relation": "context",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "SECONDARY_AS_PRIMARY"
+    },
+    "second_tier": "smol",
+    "primary_rejected": {
+      "verdict": "MISATTRIBUTED",
+      "explanation": "The paper attributes development of the Unicode Collation Algorithm to the Unicode Consortium, while the paper itself presents pyuca as the author's implementation rather than the algorithm's invention.",
+      "quote": "The Unicode Consortium has developed the Unicode Collation Algorithm (The Unicode Consortium (2015)) to solve this problem.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "SECONDARY_AS_PRIMARY"
+    },
+    "secondary_rejected": {
+      "verdict": "MISATTRIBUTED",
+      "explanation": "The paper attributes development of the Unicode Collation Algorithm to the Unicode Consortium, while its own contribution by J. K. Tauber is a Python implementation; the claim incorrectly credits the paper’s authors with devising the algorithm.",
+      "quote": "The Unicode Consortium has developed the Unicode Collation Algorithm (The Unicode Consortium (2015)) to solve this problem.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "SECONDARY_EXPLICIT"
+    }
+  },
+  {
+    "id": "23",
+    "primary": {
+      "verdict": "SUPPORTED",
+      "explanation": "The paper explicitly describes Scowl as a domain-specific language with Scala-based syntax for composing OWL expressions and axioms, matching the claim.",
+      "quote": "Scowl is a domain-specific language (DSL) which provides a convenient Scala-based syn-\ntax for composing OWL (Web Ontology Language, (W3C OWL Working Group 2009))\nexpressions and axioms.",
+      "relation": "supports",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "SUPPORTED",
+      "explanation": "The paper directly identifies Scowl as a DSL providing convenient Scala-based syntax for composing OWL expressions and axioms, with no material scope mismatch or counterevidence.",
+      "quote": "Scowl is a domain-specific language (DSL) which provides a convenient Scala-based syn-\ntax for composing OWL (Web Ontology Language, (W3C OWL Working Group 2009))\nexpressions and axioms.",
+      "relation": "supports",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "smol"
+  },
+  {
+    "id": "29",
+    "primary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly characterizes a DOI as identifying static items, whereas the claim reverses this distinction.",
+      "quote": "While a DOI is an identifier of static items",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "counterevidence": "UNRESOLVED",
+        "high_risk": false,
+        "limitations": "The manuscript directly makes the opposite classification; its discussion of version-controlled code and data as changing outputs does not classify DOIs as identifiers of changing items."
+      }
+    },
+    "secondary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The DOI matches the supplied paper, which describes a DOI as an identifier of static items, directly opposing the claim that it classifies DOIs as identifiers of changing rather than static items.",
+      "quote": "While a DOI is an identifier of static items, many research teams use version\ncontrol systems",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow"
+  },
+  {
+    "id": "31",
+    "primary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly states that Prism conducts spline-based multiple regression using regularization, dimensionality reduction, and feature selection, directly contradicting the claim that its regression is performed without regularization.",
+      "quote": "Prism conducts this regression using regularization, dimensionality reduction,\nand feature selection, through a combination of smoothing spline regression, PCA, and\nRVR/LASSO.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "population": "Not applicable; the claim concerns Prism's regression method.",
+        "intervention": "Prism's regression procedure.",
+        "control": "Not applicable.",
+        "comparison": "The paper explicitly specifies that Prism uses regularization.",
+        "dataset": "Not relevant to the method-level contradiction.",
+        "sample_size": "Not relevant to the method-level contradiction.",
+        "assumptions": "Not relevant.",
+        "outcome": "Whether Prism performs regression with or without regularization.",
+        "time": "Not applicable.",
+        "uncertainty": "Not applicable; the methodological description is explicit.",
+        "significance": "Not applicable.",
+        "limitations": "The example dataset is described as unpublished and not fully preprocessed, but this does not affect the explicit description of Prism's regression method.",
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false
+      }
+    },
+    "secondary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly states that Prism conducts spline-based multiple regression using regularization, including RVR/LASSO and smoothing-spline procedures, so the claim that it performs regression without regularization is directly incompatible with the source.",
+      "quote": "Prism conducts this regression using regularization, dimensionality reduction,\nand feature selection, through a combination of smoothing spline regression, PCA, and\nRVR/LASSO.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "scope": "EXACT",
+        "causality": "NOT_CLAIMED",
+        "attribution": "PRIMARY",
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false
+      }
+    },
+    "second_tier": "smol"
+  },
+  {
+    "id": "32",
+    "primary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper says the plug-in provides additional analyses beyond a standard binary viewshed, directly contradicting the claim that its result is only binary.",
+      "quote": "besides standard binary viewshed it provides\ninformation on the depth at which objects may be hidden from view",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The DOI-identified paper states that its Quantum GIS plug-in provides hidden-depth information, horizon mapping, and intervisibility-network analysis in addition to a binary viewshed, directly contradicting the word ‘only.’",
+      "quote": "besides standard binary viewshed it provides\ninformation on the depth at which objects may be hidden from view, mapping of visual\nhorizon and analysis of intervisibility networks.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow",
+    "primary_rejected": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly states that the plug-in provides binary viewshed information plus depth-of-hiddenness, visual-horizon mapping, and intervisibility-network analyses, so its output is not limited to a binary visibility result.",
+      "quote": "Advanced viewshed analysis plug-in for open source Quantum GIS software has been made\nin order to meet some of these demands: besides standard binary viewshed it provides\ninformation on the depth at which objects may be hidden from view, mapping of visual\nhorizon and analysis of intervisibility networks.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false,
+        "limitations": null
+      }
+    }
+  },
+  {
+    "id": "33",
+    "primary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly says RSMTool targets both written and spoken responses, contradicting the claim that it excludes spoken responses.",
+      "quote": "mated scoring engines for written and spoken responses in an educational context. The",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper describes RSMTool as targeting automated scoring of both written and spoken responses in educational contexts, directly contradicting the exclusion of spoken responses.",
+      "quote": "RSMTool is a collection of tools for researchers working on the development of auto-\nmated scoring engines for written and spoken responses in an educational context.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow",
+    "primary_rejected": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly states that RSMTool supports automated scoring engines for both written and spoken responses, directly contradicting the claim that it does not target spoken responses.",
+      "quote": "RSMTool is a collection of tools for researchers working on the development of automated scoring engines for written and spoken responses in an educational context.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false
+      }
+    },
+    "primary_retry_rejected": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The DOI matches the cited paper, which explicitly states that RSMTool targets both written and spoken responses.",
+      "quote": "automated scoring engines for written and spoken responses in an educational context.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    }
+  },
+  {
+    "id": "34",
+    "primary": {
+      "verdict": "SUPPORTED",
+      "explanation": "The paper directly identifies Osprey as a Python tool for hyperparameter optimization of machine-learning algorithms.",
+      "quote": "Osprey is a tool for hyperparameter optimization of machine learning algorithms in Python.",
+      "relation": "supports",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "SUPPORTED",
+      "explanation": "The paper explicitly identifies Osprey as a Python tool for hyperparameter optimization of machine-learning algorithms, matching the claim.",
+      "quote": "Osprey is a tool for hyperparameter optimization of machine learning algorithms in Python.",
+      "relation": "supports",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "scope": "EXACT: the paper directly states both that Osprey performs machine-learning hyperparameter optimization and that it operates in Python.",
+        "causality": "NOT_CLAIMED: this is a descriptive statement about the software's purpose and implementation, not a causal claim.",
+        "attribution": "PRIMARY: the authors of this JOSS paper describe and introduce their own Osprey software.",
+        "counterevidence": "NONE_FOUND: the full supplied paper contains no competing description or counterevidence to this basic software-identity claim.",
+        "high_risk": false
+      }
+    },
+    "second_tier": "smol"
+  },
+  {
+    "id": "35",
+    "primary": {
+      "verdict": "PARTIALLY_SUPPORTED",
+      "explanation": "The paper identifies language identification as an LAS function, but it does not establish or guarantee error-free results.",
+      "quote": "eration, hyphenation and language identification of multiple languages.",
+      "relation": "supports",
+      "scope": "PARTIAL",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "PARTIALLY_SUPPORTED",
+      "explanation": "The DOI-matched paper describes LAS as performing language identification, but its summary and references provide no evaluation or guarantee of error-free results; the guarantee should be removed or independently checked.",
+      "quote": "LAS is a command-line tool for lemmatizing, morphological analysis, inflected form gen-\neration, hyphenation and language identification of multiple languages.",
+      "relation": "supports",
+      "scope": "PARTIAL",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow",
+    "primary_rejected": {
+      "verdict": "PARTIALLY_SUPPORTED",
+      "explanation": "The paper states that LAS performs language identification, but it does not substantiate the additional claim that its results are guaranteed to be error-free, and it notes that support varies by language.",
+      "quote": "LAS is a command-line tool for lemmatizing, morphological analysis, inflected form generation, hyphenation and language identification of multiple languages.",
+      "relation": "supports",
+      "scope": "PARTIAL",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false,
+        "limitations": "The paper describes the tool and its language-identification functionality but provides no error-free guarantee; its statement that support is most complete for Finnish also qualifies the breadth of the performance claim."
+      }
+    }
+  },
+  {
+    "id": "36",
+    "primary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The identified paper describes the published literature on interpreting GWD estimates as ambiguous, not unambiguous.",
+      "quote": "the published literature is\nambiguous about how to interpret GWD estimates",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper describes the published literature on interpreting GWD estimates as ambiguous, directly opposing the claim.",
+      "quote": "the published literature is\nambiguous about how to interpret GWD estimates",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "smol",
+    "primary_rejected": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly characterizes the published literature on interpreting GWD estimates as ambiguous, directly opposing the claim that the authors describe it as unambiguous.",
+      "quote": "However, the published literature is ambiguous about how to interpret GWD estimates, and there is little guidance on how to interpret or fix values of the GWD shape-parameter, γS.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false,
+        "limitations": "The contradiction is explicit in the paper's Summary; the supplied material does not indicate that the authors qualify or reverse this characterization elsewhere."
+      }
+    },
+    "secondary_rejected": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper's authors explicitly state that the published literature on interpreting GWD estimates is ambiguous, directly opposing the claim that their description of that guidance is unambiguous.",
+      "quote": "However, the published literature is ambiguous about how to interpret GWD estimates",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    }
+  },
+  {
+    "id": "37",
+    "primary": {
+      "verdict": "MISATTRIBUTED",
+      "explanation": "The paper attributes the tidy data definition to Hadley Wickham, not to its own authors, Silge and Robinson.",
+      "quote": "As described by Hadley Wickham (Wick-\nham 2014), tidy data has a specific structure:",
+      "relation": "context",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "SECONDARY_AS_PRIMARY"
+    },
+    "secondary": {
+      "verdict": "MISATTRIBUTED",
+      "explanation": "The paper explicitly attributes the stated definition of tidy data to Hadley Wickham (2014), while the authors define only the distinct tidy text format themselves.",
+      "quote": "As described by Hadley Wickham (Wick-\nham 2014), tidy data has a specific structure:\n• each variable is a column\n• each observation is a row\n• each type of observational unit is a table",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "SECONDARY_EXPLICIT"
+    },
+    "second_tier": "smol",
+    "primary_rejected": {
+      "verdict": "MISATTRIBUTED",
+      "explanation": "The paper explicitly attributes the stated tidy-data structure to Hadley Wickham (Wickham 2014), rather than originating it.",
+      "quote": "As described by Hadley Wickham (Wickham 2014), tidy data has a specific structure:\n• each variable is a column\n• each observation is a row\n• each type of observational unit is a table",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "SECONDARY_EXPLICIT",
+      "checks": {
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false,
+        "limitations": "The paper presents the definition as previously described by Wickham and does not claim that its authors originated it."
+      }
+    }
+  },
+  {
+    "id": "38",
+    "primary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly states that DoSOCS stores SPDX information and can extract it in plain-text format, directly opposing the claim.",
+      "quote": "It can\nscan source code distributions to produce SPDX information, store that information in\na relational database, and extract it in a plain-text format on request.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The identified paper explicitly says DoSOCS can extract stored SPDX information in plain-text format, directly contradicting the claim.",
+      "quote": "It can\nscan source code distributions to produce SPDX information, store that information in\na relational database, and extract it in a plain-text format on request.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow"
+  },
+  {
+    "id": "40",
+    "primary": {
+      "verdict": "UNSUPPORTED",
+      "explanation": "The paper describes changing sedentary lifestyles as a project aim, not an established outcome; its summary and walking-study description report no evidence that mobile technology eliminated sedentary lifestyles.",
+      "quote": "Flow-Machines should help to",
+      "relation": "context",
+      "scope": "PARTIAL",
+      "causality": "UNCLEAR",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "UNSUPPORTED",
+      "explanation": "The DOI matches the supplied paper, but its summary describes changing sedentary lifestyles as a project aim; the study description and references report data collection, not evidence that mobile technology eliminated sedentary lifestyles.",
+      "quote": "Using the re-\nwarding effect of flow on the future motivation to walk, Flow-Machines should help to\nchange the sedentary lifestyle.",
+      "relation": "context",
+      "scope": "PARTIAL",
+      "causality": "UNCLEAR",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow",
+    "primary_rejected": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper presents PsychoPhysioCollector as a data-collection app and describes Flow-Machines as an effort intended to help change sedentary lifestyles, not as evidence that mobile technology eliminated them.",
+      "quote": "Using the rewarding effect of flow on the future motivation to walk, Flow-Machines should help to change the sedentary lifestyle.",
+      "relation": "contradicts",
+      "scope": "NARROWER",
+      "causality": "UNCLEAR",
+      "attribution": "PRIMARY",
+      "checks": {
+        "scope": "The paper concerns a smartphone-based psychophysiological data-collection app used in walking and running research, whereas the claim makes a broad claim about mobile technology eliminating sedentary lifestyles.",
+        "causality": "No defensible intervention-control design or elimination outcome is reported; the quoted sentence states a prospective goal of helping to change sedentary lifestyle.",
+        "attribution": "The Flow-Machines project and PsychoPhysioCollector are discussed by the paper's own authors, so the relevant context is primary rather than a report of another study.",
+        "counterevidence": "RECONCILED",
+        "high_risk": false,
+        "limitations": "The paper is a software article focused on app capabilities and collection of ECG, acceleration, angular-velocity, and self-report data; it reports no causal test or evidence that sedentary lifestyles were eliminated."
+      }
+    }
+  },
+  {
+    "id": "41",
+    "primary": {
+      "verdict": "MISATTRIBUTED",
+      "explanation": "The paper states the flow-reward association but explicitly attributes it to Csikszentmihalyi et al. (2005), rather than presenting it as the authors’ own discovery.",
+      "quote": "Individuals who experience flow tend to find the activity\nenjoyable and intrinsically rewarding (Csikszentmihalyi et al., 2005).",
+      "relation": "context",
+      "scope": "PARTIAL",
+      "causality": "NOT_CLAIMED",
+      "attribution": "SECONDARY_EXPLICIT",
+      "checks": {
+        "counterevidence": "RECONCILED",
+        "high_risk": false
+      }
+    },
+    "secondary": {
+      "verdict": "MISATTRIBUTED",
+      "explanation": "The DOI matches the supplied paper, which attributes the intrinsically rewarding finding to Csikszentmihalyi et al. (2005), rather than reporting it as the authors’ own discovery.",
+      "quote": "Individuals who experience flow tend to find the activity\nenjoyable and intrinsically rewarding (Csikszentmihalyi et al., 2005).",
+      "relation": "context",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "SECONDARY_AS_PRIMARY"
+    },
+    "second_tier": "slow"
+  },
+  {
+    "id": "42",
+    "primary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly states that Gillespie.jl borrowed the interface from GillespieSSA but borrowed none of its implementation code.",
+      "quote": "It\nborrows the basic interface (although none of the code) from the R library GillespieSSA\nby Mario Pineda-Krch",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "identity": "The DOI, title, author, and article text consistently identify the JOSS paper as Frost's \"Gillespie.jl: Stochastic Simulation Algorithm in Julia\".",
+        "subject": "Both the claim and paper concern Gillespie.jl and the R library GillespieSSA.",
+        "intervention": "The claim characterizes the borrowing of implementation code and interface; the paper directly characterizes the borrowed materials.",
+        "comparison": "The paper expressly distinguishes the borrowed interface from the non-borrowed code.",
+        "population": "Not applicable.",
+        "sample_size": "Not applicable.",
+        "dataset": "Not applicable.",
+        "assumptions": "None material.",
+        "outcome": "The paper directly reports that no code was borrowed.",
+        "time": "The claim concerns the package's origin and is addressed in the paper's current description.",
+        "uncertainty": "No material uncertainty is present in the explicit statement.",
+        "significance": "Not applicable.",
+        "limitations": "The paper also notes that Gillespie.jl implements only the standard exact method, whereas GillespieSSA includes additional methods, but this does not affect the direct code-versus-interface distinction."
+      },
+      "counterevidence": "NONE_FOUND",
+      "high_risk": false
+    },
+    "secondary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper says Gillespie.jl borrows the basic interface from GillespieSSA, but explicitly says it borrows none of the code.",
+      "quote": "It\nborrows the basic interface (although none of the code) from the R library GillespieSSA",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "smol",
+    "secondary_rejected": {
+      "verdict": "PARTIALLY_SUPPORTED",
+      "explanation": "The paper supports borrowing the interface from GillespieSSA but explicitly states that none of the implementation code was borrowed.",
+      "quote": "It\nborrows the basic interface (although none of the code) from the R library GillespieSSA\nby Mario Pineda-Krch (Pineda-Krch 2008)",
+      "relation": "contradicts",
+      "scope": "PARTIAL",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    }
+  },
+  {
+    "id": "44",
+    "primary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper states that Elektra uses standard configuration files to persist data, directly contradicting the claim.",
+      "quote": "uses standard configuration files to persist data",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper identified by the supplied DOI explicitly states that Elektra uses standard configuration files to persist data, directly contradicting the claim.",
+      "quote": "In its essence, Elektra can be thought of a database that\nuses standard configuration files to persist data.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow",
+    "primary_rejected": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly states that Elektra uses standard configuration files to persist data, directly opposing the claim.",
+      "quote": "In its essence, Elektra can be thought of a database that uses standard configuration files to persist data.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    }
+  },
+  {
+    "id": "45",
+    "primary": {
+      "verdict": "SUPPORTED",
+      "explanation": "The paper directly states that ChainConsumer consumes Monte Carlo/MCMC chains and produces plots of the inferred likelihood surface.",
+      "quote": "ChainConsumer is a python package written to consume the output chains of Monte-Carlo\nprocesses and fitting algorithms, such as the results of MCMC.\nChainConsumer’s main function is to produce plots of the likelihood surface inferred from\nthe supplied chain.",
+      "relation": "supports",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "population": null,
+        "intervention": "Use of ChainConsumer to plot an inferred likelihood surface from a supplied Monte Carlo chain.",
+        "control": null,
+        "sample_size": null,
+        "dataset": "Supplied output chains from Monte Carlo processes and fitting algorithms such as MCMC.",
+        "assumptions": "The supplied chain permits inference and plotting of the likelihood surface.",
+        "outcome": "Plots of the likelihood surface inferred from the chain.",
+        "time": null,
+        "uncertainty": null,
+        "significance": null,
+        "limitations": null,
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false
+      }
+    },
+    "secondary": {
+      "verdict": "SUPPORTED",
+      "explanation": "The identified ChainConsumer paper says the package consumes Monte Carlo output chains and plots the likelihood surface inferred from a supplied chain; the claim does not assert benchmark or deployment performance.",
+      "quote": "ChainConsumer is a python package written to consume the output chains of Monte-Carlo\nprocesses and fitting algorithms, such as the results of MCMC.\nChainConsumer’s main function is to produce plots of the likelihood surface inferred from\nthe supplied chain.",
+      "relation": "supports",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow"
+  },
+  {
+    "id": "46",
+    "primary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly states that the diagonal contains the one-dimensional posteriors, while pairwise projections appear in the lower-left half.",
+      "quote": "The recovered parameter constraints are usually displayed on a grid in which the diagonal\nshows the 1-dimensional posteriors and the lower-left half shows the pairwise projections.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The DOI matches the supplied paper, which places one-dimensional posteriors on the diagonal and pairwise projections in the lower-left half, contrary to the claim.",
+      "quote": "The recovered parameter constraints are usually displayed on a grid in which the diagonal\nshows the 1-dimensional posteriors and the lower-left half shows the pairwise projections.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow"
+  },
+  {
+    "id": "50",
+    "primary": {
+      "verdict": "AMBIGUOUS",
+      "explanation": "“It” could refer to MassMine, whose headless operation contradicts the claim, or to the desktop dashboard, which the paper does not discuss.",
+      "quote": "“headless” environments (i.e., servers/clusters)",
+      "relation": "context",
+      "scope": "UNCLEAR",
+      "causality": "NOT_CLAIMED",
+      "attribution": "UNCLEAR"
+    },
+    "secondary": {
+      "verdict": "AMBIGUOUS",
+      "explanation": "“It” could refer to MassMine, which the paper says runs headlessly, or to the desktop dashboard, which the paper does not discuss; these referents yield different assessments.",
+      "quote": "MassMine runs on personal com-\nputers and in “headless” environments (i.e., servers/clusters).",
+      "relation": "context",
+      "scope": "UNCLEAR",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow",
+    "primary_rejected": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly states that MassMine runs in headless environments as well as on personal computers, contradicting the claim that it requires a graphical desktop.",
+      "quote": "MassMine runs on personal computers and in “headless” environments (i.e., servers/clusters).",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false,
+        "limitations": "The paper does not provide a detailed system requirements analysis, but its explicit description of headless operation directly conflicts with a graphical-desktop requirement."
+      }
+    }
+  },
+  {
+    "id": "51",
+    "primary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly states that UK-AIR did not provide a public API and that Rdefra therefore scraped HTML pages.",
+      "quote": "UK-AIR does not provide\na public API for programmatic access to data, therefore this package scrapes the HTML\npages to get relevant information.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "SECONDARY_EXPLICIT",
+      "checks": {
+        "subject": "The claim and paper both concern UK-AIR's programmatic data-access interface.",
+        "intervention": "Not applicable; the paper describes the availability of a public API.",
+        "control": "Not applicable.",
+        "population": "Not applicable.",
+        "sample_size": "Not applicable.",
+        "dataset": "Not applicable.",
+        "assumptions": "None material.",
+        "outcome": "The paper directly states the opposite of the claimed API availability.",
+        "time": "The summary describes the package and UK-AIR interface as of the 2016 publication.",
+        "uncertainty": "The statement is categorical and unqualified.",
+        "significance": "Not applicable.",
+        "limitations": "The paper is a software paper, but its categorical interface statement directly addresses the claim.",
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false
+      }
+    },
+    "secondary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The DOI matches the supplied paper, which explicitly states that UK-AIR did not provide a public API and that the package therefore scraped HTML pages.",
+      "quote": "UK-AIR does not provide\na public API for programmatic access to data, therefore this package scrapes the HTML\npages to get relevant information.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow"
+  },
+  {
+    "id": "52",
+    "primary": {
+      "verdict": "MISATTRIBUTED",
+      "explanation": "The paper presents FUSE as an R-package implementation of a framework devised by Clark et al. (2008), with Fortran code provided by Martyn Clark in 2011, rather than as a framework originally devised by the package's authors.",
+      "quote": "implements\nthe framework for hydrological modelling FUSE (Clark et al. 2008) and based on the\nFortran code kindly provided by Martyn Clark in 2011.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "SECONDARY_AS_PRIMARY",
+      "checks": {
+        "identity": "CONFIRMED",
+        "population": "NOT_APPLICABLE",
+        "intervention": "NOT_APPLICABLE",
+        "comparison": "NOT_APPLICABLE",
+        "sample_size": "NOT_APPLICABLE",
+        "dataset": "NOT_APPLICABLE",
+        "outcome": "NOT_APPLICABLE",
+        "time": "NOT_APPLICABLE",
+        "uncertainty": "NOT_APPLICABLE",
+        "significance": "NOT_APPLICABLE",
+        "limitations": "The paper explicitly credits the FUSE framework to Clark et al. (2008), while the package itself is attributed to C. Vitolo et al. (2012).",
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false
+      }
+    },
+    "secondary": {
+      "verdict": "MISATTRIBUTED",
+      "explanation": "The DOI matches the JOSS paper, whose authors developed the R package; it attributes the FUSE framework to Clark et al. (2008), not to the JOSS authors.",
+      "quote": "Fuse (C. Vitolo et al. 2012) is an R package (R Core Team 2016) that implements\nthe framework for hydrological modelling FUSE (Clark et al. 2008)",
+      "relation": "context",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "SECONDARY_AS_PRIMARY"
+    },
+    "second_tier": "slow"
+  },
+  {
+    "id": "54",
+    "primary": {
+      "verdict": "SUPPORTED",
+      "explanation": "The paper explicitly describes cartography as an R package for thematic mapping that supports proportional symbols.",
+      "quote": "cartography is an R package (R Core Team (2016)) for thematic mapping. It allows\nvarious cartographic representations such as proportional symbols, chroropleth, typology,\nflows or discontinuities.",
+      "relation": "supports",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "SUPPORTED",
+      "explanation": "The identified JOSS paper describes cartography as an R package for thematic mapping and explicitly lists proportional symbols among its representations.",
+      "quote": "cartography is an R package (R Core Team (2016)) for thematic mapping. It allows\nvarious cartographic representations such as proportional symbols",
+      "relation": "supports",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow"
+  },
+  {
+    "id": "55",
+    "primary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper states that Carl Rogers provided the underlying C++ library, cnpy, and that the RcppCNPy authors only provide some of its features to R, so the claim misattributes the library's authorship.",
+      "quote": "However,\nCarl Rogers has provided a small C++ library called cnpy (Rogers 2015).",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "SECONDARY_EXPLICIT",
+      "checks": {
+        "scope": "EXACT",
+        "causality": "NOT_CLAIMED",
+        "attribution": "SECONDARY_EXPLICIT",
+        "counterevidence": "NONE_FOUND",
+        "high_risk": false
+      }
+    },
+    "secondary": {
+      "verdict": "MISATTRIBUTED",
+      "explanation": "The identified paper credits Carl Rogers with the underlying cnpy C++ library, while Eddelbuettel and Wu provide its features to R through RcppCNPy.",
+      "quote": "Carl Rogers has provided a small C++ library called cnpy (Rogers 2015).",
+      "relation": "context",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "SECONDARY_AS_PRIMARY"
+    },
+    "second_tier": "slow"
+  },
+  {
+    "id": "56",
+    "primary": {
+      "verdict": "OVERGENERALIZED",
+      "explanation": "The paper describes access to a variety of open data sources, not every online hydrological source worldwide.",
+      "quote": "designed to facilitate access to a variety of online open data sources",
+      "relation": "supports",
+      "scope": "NARROWER",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "OVERGENERALIZED",
+      "explanation": "The paper describes access to a variety of open data sources and names supported datasets, but does not establish coverage of every online hydrological source worldwide.",
+      "quote": "Datasets for which functions are provided include: the Global Runoff Data Center",
+      "relation": "supports",
+      "scope": "NARROWER",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow",
+    "primary_rejected": {
+      "verdict": "OVERGENERALIZED",
+      "explanation": "The paper describes access to a variety of online open data sources and lists specific supported datasets, not every online hydrological data source worldwide; the claim therefore exceeds the documented scope.",
+      "quote": "The hddtools (Vitolo 2016) (hydrological data discovery tools) is an R package (R Core\nTeam 2016) designed to facilitate access to a variety of online open data sources relevant\nfor hydrologists and, in general, environmental scientists and practitioners.",
+      "relation": "context",
+      "scope": "NARROWER",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY",
+      "checks": {
+        "scope": "The paper documents functions for a specified set of sources, including GRDC, SEPA, Data60UK, MOPEX, HadUKP Data, and NASA TRMM, rather than all online hydrological data sources worldwide.",
+        "causality": "The claim is descriptive about package functionality and does not make a causal claim.",
+        "attribution": "The paper presents its own description of hddtools and its supported datasets."
+      },
+      "counterevidence": "NONE_FOUND",
+      "high_risk": false
+    },
+    "secondary_rejected": {
+      "verdict": "OVERGENERALIZED",
+      "explanation": "The DOI-identified paper describes access to a variety of relevant data sources and names supported datasets, but does not establish access to every online hydrological data source worldwide.",
+      "quote": "Datasets for which functions are provided include: the Global Runoff Data Center\n(GRDC), the Scottish Environment Protection Agency (SEPA), the Top-Down modelling\nWorking Group (Data60UK and MOPEX), Met Office Hadley Centre Observation Data\n(HadUKP Data) and NASA’s Tropical Rainfall Measuring Mission (TRMM).",
+      "relation": "supports",
+      "scope": "NARROWER",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    }
+  },
+  {
+    "id": "58",
+    "primary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The identified paper states that SEP operates directly on in-memory arrays without FITS files.",
+      "quote": "functions and classes. These operate directly on in-memory arrays (no FITS files or",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly says SEP operates directly on in-memory arrays without FITS files; its description of FITS input refers instead to Source Extractor.",
+      "quote": "These operate directly on in-memory arrays (no FITS files or\nconfiguration files).",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow",
+    "primary_rejected": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly states that SEP operates directly on in-memory arrays without requiring FITS files, directly opposing the claim.",
+      "quote": "These operate directly on in-memory arrays (no FITS files or configuration files).",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    }
+  },
+  {
+    "id": "61",
+    "primary": {
+      "verdict": "SUPPORTED",
+      "explanation": "The identified JOSS paper states that walkr samples using hit-and-run as one of its two MCMC methods.",
+      "quote": "methods: hit-and-run (Kannan and Narayanan 2009) and Dikin walk (Vempala",
+      "relation": "supports",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "SUPPORTED",
+      "explanation": "The DOI identifies the supplied JOSS paper, which directly states that walkr uses hit-and-run sampling for the specified intersection; no conflicting evidence appears in the supplied paper.",
+      "quote": "The\nR package walkr samples from this intersection using two Monte-Carlo Markov Chain\n(MCMC) methods: hit-and-run (Kannan and Narayanan 2009) and Dikin walk (Vempala\n2005).",
+      "relation": "supports",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "second_tier": "slow",
+    "primary_rejected": {
+      "verdict": "SUPPORTED",
+      "explanation": "The paper explicitly states that the R package walkr samples from the specified intersection using two MCMC methods, one of which is hit-and-run.",
+      "quote": "The R package walkr samples from this intersection using two Monte-Carlo Markov Chain\n(MCMC) methods: hit-and-run (Kannan and Narayanan 2009) and Dikin walk (Vempala\n2005).",
+      "relation": "supports",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    }
+  },
+  {
+    "id": "63",
+    "primary": {
+      "verdict": "AMBIGUOUS",
+      "explanation": "“It” could refer to rintrojs, which the paper says does not require JavaScript, or to the custom web tutorial, which the paper does not evaluate.",
+      "quote": "without having to use JavaScript",
+      "relation": "context",
+      "scope": "UNCLEAR",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    },
+    "secondary": {
+      "verdict": "AMBIGUOUS",
+      "explanation": "The DOI matches the paper, which explicitly says rintrojs does not require JavaScript; however, “it” could also refer to the custom web tutorial, which the paper does not address.",
+      "quote": "The rintrojs R package integrates Intro.js into Shiny, so that\nusers can easily add instructions to their application without having to use JavaScript.",
+      "relation": "context",
+      "scope": "UNCLEAR",
+      "causality": "NOT_CLAIMED",
+      "attribution": "UNCLEAR"
+    },
+    "second_tier": "slow",
+    "primary_rejected": {
+      "verdict": "CONTRADICTED",
+      "explanation": "The paper explicitly states that rintrojs enables users to add instructions to Shiny applications without using JavaScript, directly opposing the claim that it requires users to write JavaScript.",
+      "quote": "The rintrojs R package integrates Intro.js into Shiny, so that users can easily add instructions to their application without having to use JavaScript.",
+      "relation": "contradicts",
+      "scope": "EXACT",
+      "causality": "NOT_CLAIMED",
+      "attribution": "PRIMARY"
+    }
+  }
+]

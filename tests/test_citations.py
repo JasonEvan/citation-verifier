@@ -63,6 +63,25 @@ def test_harvard_et_al_and_apa_suffixes():
     assert [target['candidates'] for target in occurrence['targets']] == [['REF-001'], ['REF-003']]
 
 
+def test_grouped_years_keep_all_works_and_reset_author():
+    result = inventory([block('Smith (2019, 2020) agrees (Smith, 2019, 2020; Lee, 2021).'),
+                        block('References'), block('Smith, A. (2019). A.'),
+                        block('Smith, A. (2020). B.'), block('Lee, B. (2021). C.')])
+    first, second = result['occurrences']
+    assert [t['candidates'] for t in first['targets']] == [['REF-001'], ['REF-002']]
+    assert [t['candidates'] for t in second['targets']] == [['REF-001'], ['REF-002'], ['REF-003']]
+
+
+def test_latex_bibliography_does_not_hide_adjacent_prose():
+    text = r"""Main \cite{x}.
+\begin{thebibliography}{9}
+\bibitem{x} A study.
+\end{thebibliography} Appendix \cite{x}."""
+    result = inventory([block(text)])
+    assert [r['key'] for r in result['references']] == ['x']
+    assert [o['start'] for o in result['occurrences']] == [text.index(r'\cite'), text.rindex(r'\cite')]
+
+
 def test_docx_superscript_offsets():
     result = inventory([block('Evidence1–3 follows.', superscripts=[[8, 11]]),
                         block('References', heading=True),

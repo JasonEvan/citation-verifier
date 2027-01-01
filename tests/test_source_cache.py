@@ -116,3 +116,28 @@ def test_standalone_does_not_create_cache(setup):
     del setup.inventory
     result, _ = initialize(setup)
     assert 'cache_hit' not in result
+
+
+@pytest.mark.parametrize('used_ocr,ocr_pages', [(False, [0]), (True, [])])
+def test_cache_rejects_inconsistent_ocr_provenance(tmp_path, used_ocr, ocr_pages):
+    key = 'a' * 64
+    payload = {
+        'header': 'Result',
+        'empty_pages': [],
+        'ocr': {'mode': 'auto', 'language': 'eng', 'pages': ocr_pages, 'warnings': []},
+        'passages': [['Result', 0, 1, None, None, None, used_ocr]],
+    }
+    source_cache.store(tmp_path, key, payload)
+    assert source_cache.load(tmp_path, key) is None
+
+
+def test_cache_preserves_consistent_ocr_provenance(tmp_path):
+    key = 'a' * 64
+    payload = {
+        'header': 'Result',
+        'empty_pages': [],
+        'ocr': {'mode': 'auto', 'language': 'eng', 'pages': [0], 'warnings': []},
+        'passages': [['Result', 0, 1, None, None, None, True]],
+    }
+    source_cache.store(tmp_path, key, payload)
+    assert source_cache.load(tmp_path, key) == payload

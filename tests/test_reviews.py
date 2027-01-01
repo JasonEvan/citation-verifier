@@ -78,6 +78,7 @@ def test_disagreement_requires_explicit_reconciliation(cv, reading, tmp_path, ch
     output = cv('report')
     report = json.loads(Path(output['json']).read_text())
     assert report['assessment']['verdict'] == expected and report['assessment']['human_review']
+    assert cv('status')['assessment'] == report['assessment']
     assert report['review']['primary']['verdict'] == 'SUPPORTED'
     assert report['review']['secondary']['verdict'] == 'PARTIALLY_SUPPORTED'
     assert 'Rechecked the sample boundary' in Path(output['md']).read_text()

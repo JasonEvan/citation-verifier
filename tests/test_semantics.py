@@ -48,6 +48,8 @@ def test_association_cannot_be_presented_as_causal(assessment, source, claim):
 
 @pytest.mark.parametrize('claim,quote', [
     ('The value was -5%.', 'The value was 5%.'),
+    ('The effect had p < 0.05.', 'Reported p > 0.05.'),
+    ('The test yielded p ≤ 0.01.', 'The test yielded p < 0.01.'),
     ('The value was 5%.', 'The value was 5 percentage points.'),
     ('The change was 5 percentage points.', 'The change was 5%.'),
     ('The value was 0.05.', 'The value was 5%.'),
@@ -113,6 +115,7 @@ def test_supported_reading_requires_review_for_competing_referents_and_credit(as
     claim = dict(atomic='The new model was faster.',
                  statement='The classifier and simulator changed; the new model was faster [1].')
     assert 'CITATION_SCOPE' in evaluate(claim, assessment, source)
+    assert 'CITATION_SCOPE' in evaluate_text('It ran faster.', assessment, source)
     assessment['evidence'][0]['quote'] = 'Vega and Lin measured the decline.'
     assert 'AUTHOR_ATTRIBUTION' in evaluate_text('The cited authors measured the decline.', assessment, source)
 

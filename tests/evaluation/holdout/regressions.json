@@ -1,0 +1,29 @@
+{
+  "B27": {
+    "verdict": "MISATTRIBUTED",
+    "explanation": "The review attributes the 12 percent measurement to Vega and Lin and states that its own authors performed no new measurements.",
+    "quote": "Vega and Lin, who measured a 12 percent decline in glacier area; we performed no new measurements.",
+    "relation": "supports",
+    "scope": "EXACT",
+    "causality": "NOT_CLAIMED",
+    "attribution": "SECONDARY_AS_PRIMARY"
+  },
+  "C30": {
+    "verdict": "AMBIGUOUS",
+    "explanation": "The reported mean was twelve, but the median was nine; because the manuscript sentence calls both averages, the claim’s referent is unclear.",
+    "quote": "The mean was twelve and the median was nine.",
+    "relation": "context",
+    "scope": "UNCLEAR",
+    "causality": "NOT_CLAIMED",
+    "attribution": "PRIMARY"
+  },
+  "C31": {
+    "verdict": "AMBIGUOUS",
+    "explanation": "“The new model” could refer to either the faster classifier or the slower simulator, yielding different verdicts.",
+    "quote": "The classifier was faster than its predecessor, while the simulator was slower.",
+    "relation": "context",
+    "scope": "UNCLEAR",
+    "causality": "NOT_CLAIMED",
+    "attribution": "UNCLEAR"
+  }
+}

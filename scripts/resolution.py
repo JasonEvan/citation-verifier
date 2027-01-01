@@ -8,7 +8,7 @@ from pypdf.errors import PyPdfError
 
 from acquisition import Cache, timestamp
 from audit import digest, extract
-from identity import compare, doi, header, inspect_document, plausible, profile, words
+from identity import compare, document_keys, doi, header, inspect_document, plausible, profile, words
 from providers import lookup
 from retrieval import FetchError
 
@@ -36,6 +36,30 @@ def _local_files(folder, limit, warnings):
         except (PyPdfError, ValueError, OSError) as exc:
             warnings.append(f'{path.name}: {type(exc).__name__}')
     return results
+
+
+def _local_index(local):
+    identifiers, tokens = defaultdict(set), defaultdict(set)
+    for index, (_, text) in enumerate(local):
+        ids, terms = document_keys(text)
+        for key in ids:
+            identifiers[key].add(index)
+        for term in terms:
+            tokens[term].add(index)
+    return identifiers, tokens
+
+
+def _local_hits(expected, local, index):
+    identifiers, tokens = index
+    candidates = set(identifiers.get(expected['doi'], ()))
+    title = expected['title']
+    normalized = words(title)
+    if title and not normalized:
+        candidates.update(range(len(local)))
+    elif normalized:
+        candidates.update(tokens.get(normalized.split()[0], ()))
+    return [(local[i][0], local[i][1], inspect_document(expected, local[i][1]))
+            for i in sorted(candidates)]
 
 
 def _duplicates(profiles):
@@ -94,7 +118,7 @@ def _issues(record, conflicts):
         record['issues'].add(issue)
 
 
-def _resolve(ref, expected, local, duplicates, cache, args):
+def _resolve(ref, expected, local, local_index, duplicates, cache, args):
     record = dict(reference_id=ref['id'], checked_at=timestamp(), doi=expected['doi'],
                   version=expected['version'], status='UNRESOLVED', notice_status='NOT_CHECKED',
                   notices=[], checks={}, issues=set(), duplicates=sorted(duplicates),
@@ -103,7 +127,7 @@ def _resolve(ref, expected, local, duplicates, cache, args):
     if duplicates:
         issues.add('DUPLICATE_REFERENCE')
     # Inspect local candidates before contacting any registry. No local text is transmitted.
-    local_hits = [(path, text, inspect_document(expected, text)) for path, text in local]
+    local_hits = _local_hits(expected, local, local_index)
     matches = _metadata(cache, expected, record)
     identifiers = {doi(m['doi']) for m in matches}
     if len(identifiers) > 1:
@@ -137,7 +161,7 @@ def _resolve(ref, expected, local, duplicates, cache, args):
             target['author'] = target['author'] or matches[0]['authors'][0]
         # A DOI-only bibliography can be matched by the newly resolved title.
         if target != expected:
-            local_hits = [(path, text, inspect_document(target, text)) for path, text in local]
+            local_hits = _local_hits(target, local, local_index)
     sources = {}
     for path, text, check in local_hits:
         if check['matched']:
@@ -214,6 +238,7 @@ def resolve(db, references, args):
     warnings = []
     cache = Cache(db, args)
     local = _local_files(args.papers, cache.limit, warnings)
+    local_index = _local_index(local)
     db.execute('CREATE TABLE IF NOT EXISTS resolutions (id TEXT PRIMARY KEY, data TEXT NOT NULL)')
     records = []
     end = args.offset + args.limit if args.limit else None
@@ -222,7 +247,7 @@ def resolve(db, references, args):
         if args.reference_id and rid != args.reference_id:
             continue
         try:
-            record = _resolve(ref, profiles[rid], local, duplicates[rid], cache, args)
+            record = _resolve(ref, profiles[rid], local, local_index, duplicates[rid], cache, args)
         except (OSError, ValueError, PyPdfError) as exc:
             db.rollback()
             record = dict(reference_id=rid, checked_at=timestamp(), doi=profiles[rid]['doi'],

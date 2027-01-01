@@ -88,6 +88,20 @@ def test_table_anchor_in_both_reports(cv):
     assert 'Table 2' in md and '3. Results' in md
 
 
+@pytest.mark.parametrize('quote', ['', ' ', '\n'])
+def test_blank_quote_cannot_anchor_evidence(quote):
+    import sqlite3
+    from evidence import anchor, prepare
+
+    db = sqlite3.connect(':memory:')
+    db.row_factory = sqlite3.Row
+    db.execute('CREATE VIRTUAL TABLE passages USING fts5(text, pdf_page_index UNINDEXED, paragraph UNINDEXED)')
+    prepare(db)
+    db.execute('INSERT INTO passages VALUES (?, ?, ?)', ('Result: 11 minutes.\n', 0, 1))
+    with pytest.raises(ValueError, match='Exact quote not found'):
+        anchor(db, {'passage_id': 1, 'quote': quote, 'relation': 'supports'})
+
+
 def test_invalid_filters_do_not_log_searches(cv):
     cv('init')
     for arg in ['--context=11', '--number=nan', '--number=5.2.3', '--page-index=-1', '--phrase']:

@@ -65,7 +65,7 @@ def _summary(data, decisions):
     claims = [c for d in decisions.values() for c in d.get('claims', [])]
     return dict(scope='manuscript inventory only; evidence not verified',
                 bibliography_entries=len(data['references']), candidates=len(occurrences),
-                citation_occurrences=len(occurrences) - counts['NOT_CITATION'],
+                citation_occurrences=len(decisions) - counts['NOT_CITATION'],
                 styles=dict(Counter(o['style'] for o in occurrences)),
                 dispositions=dict(counts), pending=pending,
                 atomic_claims=len({c['id'] for c in claims}),
@@ -169,7 +169,13 @@ def review_inventory(db, args):
         db.execute('BEGIN IMMEDIATE')
     data, decisions = _load(db)
     if args.command == 'resolve':
-        return resolve(db, data['references'], args)
+        result = resolve(db, data['references'], args)
+        if not args.summary_only:
+            return result
+        records = result['resolutions']
+        return dict(processed=len(records), statuses=dict(Counter(r['status'] for r in records)),
+                    issues=dict(Counter(issue for r in records for issue in r['issues'])),
+                    warnings=result['warnings'])
     if args.command == 'add-citation':
         return _add_candidate(db, data, args)
     if args.command == 'claims':

@@ -110,6 +110,8 @@ def test_unresolved_and_skipped_are_visible(cv, tmp_path):
     text = tmp_path / 'unmapped.txt'
     text.write_text('See [7]. Eq. (2). Possibly (Smith, 2019). Out of scope [8].')
     cv('extract', '--manuscript', text)
+    assert cv('status')['citation_occurrences'] == 0
+    assert cv('report')['summary']['in_text_occurrences'] == 0
     decisions = [dict(occurrence_id=f'CIT-{i:03}', status=s, reason=reason) for i, (s, reason) in enumerate([
         ('UNRESOLVED', 'No references'), ('NOT_CITATION', 'Equation'),
         ('AMBIGUOUS', 'Unclear scope'), ('SKIPPED', 'Outside scope')], 1)]
@@ -122,6 +124,26 @@ def test_unresolved_and_skipped_are_visible(cv, tmp_path):
     text.write_text('Updated manuscript.')
     with pytest.raises(ValueError, match='manuscript changed'):
         cv('inventory')
+
+
+def test_resolution_summary_keeps_details_for_paged_inspection(cv, tmp_path):
+    path = tmp_path / 'refs.txt'
+    path.write_text('A result [1].\nReferences\n[1] 10.5555/unknown')
+    cv('extract', '--manuscript', path)
+    result = cv('resolve', '--offline', '--summary-only')
+    assert result['processed'] == 1 and result['issues']['FULL_TEXT_UNAVAILABLE'] == 1
+    assert 'resolutions' not in result
+    record = cv('inventory', '--section', 'references', '--limit', 1)['references'][0]['resolution']
+    assert record['doi'] == '10.5555/unknown' and record['source'] is None
+
+
+def test_shared_author_cannot_drop_second_year(cv, tmp_path):
+    path = tmp_path / 'years.txt'
+    path.write_text('A result (Lee, 2019, 2021).\nReferences\nLee, X. (2019). First.\nLee, X. (2021). Second.')
+    cv('extract', '--manuscript', path)
+    with pytest.raises(ValueError, match='per cited target'):
+        cv('claims', batch=[dict(occurrence_id='CIT-001', status='MAPPED', reason='Both works by Lee',
+                                claims=[dict(id='CLM-001', atomic='A result', reference_ids=['REF-001'])])])
 
 
 def test_missed_candidate_requires_real_span(cv, tmp_path):

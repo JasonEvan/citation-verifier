@@ -7,6 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'evaluation'))
 import evaluate as bench
+from reliability import prior_failures, summarize
 from verify import parser, run
 
 
@@ -84,6 +85,26 @@ def test_false_support_cannot_finalize_without_review(tmp_path, key, trigger):
     assert trigger in review['reasons']
     with pytest.raises(ValueError, match='PENDING'):
         cv('report')
+
+
+def test_escalation_is_not_scored_as_a_corrected_claim():
+    cases = [dict(id='p', expected='MISATTRIBUTED'), dict(id='q', expected='SUPPORTED')]
+    rows = [dict(id='p', proposed='SUPPORTED', verdict='AMBIGUOUS', review='HUMAN_REVIEW_REQUIRED', human_review=True),
+            dict(id='q', proposed='SUPPORTED', verdict='SUPPORTED', review='NOT_REQUIRED', human_review=False)]
+    result = summarize(cases, rows)
+    assert result['metrics']['proposed']['false_supported_rate'] == 1
+    assert result['metrics']['verdict']['false_supported_rate'] == 0
+    assert result['metrics']['verdict']['accuracy'] == .5
+    assert result['metrics']['verdict']['abstention_rate'] == .5
+    with pytest.raises(ValueError, match='Missing'):
+        summarize(cases, rows[:1])
+
+
+def test_blind_rereads_escalate_prior_false_supports(tmp_path):
+    results = prior_failures(parser(), tmp_path)
+    assert {r['id'] for r in results} == {'B27', 'C30', 'C31'}
+    assert all(r['proposed'] == 'SUPPORTED' and r['verdict'] == 'AMBIGUOUS' and r['human_review']
+               for r in results)
 
 
 def test_no_labels_or_evidence_does_not_imply_success():

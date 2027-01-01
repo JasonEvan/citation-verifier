@@ -4,6 +4,8 @@ Use the `cv` wrapper in README.md. Keep one private inventory per manuscript and
 
 ## Work queue
 
+When resolving many references, request `resolve --workdir "$work" --papers "$papers" --offline --summary-only`. The CLI returns counts and local warnings instead of sending every record to the agent. Inspect stored details with `inventory --workdir "$work" --section references --offset 0 --limit 3` before attesting; a successful lookup is not a review. `next` and `search` have separate character budgets.
+
 Run `cv next --workdir "$work" --limit 5 --max-chars 12000` on entry and after each checkpoint. Filter by `--action` to avoid blocking on one unavailable paper. `--offset` is only for paging an unchanged queue; restart at zero after changes. `detail_omitted` means the first item cannot fit: increase the budget or use `inventory` with the appropriate section and offset. The limit is serialized JSON characters, not model tokens. Do not paste entire reports into a context.
 
 - MAP: inspect the original manuscript and surrounding blocks. Submit incremental `claims` decisions as in [manuscript analysis](manuscript-analysis.md). Check the report for unresolved, ambiguous and skipped occurrences; these already have a disposition and aren't new MAP tasks.

@@ -96,7 +96,7 @@ def build(data, decisions, resolutions, pairs, syntheses):
                'bibliography_entries': len(references), 'unique_references': len(identities),
                'cited_references': len({d['reference_id'] for c in results for d in c['references']}),
                'candidate_occurrences': len(occurrences),
-               'in_text_occurrences': len(occurrences) - dispositions['NOT_CITATION'],
+               'in_text_occurrences': len(occurrences) - dispositions['NOT_CITATION'] - dispositions['PENDING'],
                'dispositions': dict(dispositions), 'skipped_occurrences': dispositions['SKIPPED'],
                'unresolved_occurrences': dispositions['UNRESOLVED'] + dispositions['AMBIGUOUS'] + dispositions['PENDING'],
                'verdict_distribution': dict(verdicts), 'invalid_or_inconsistent_references': invalid,

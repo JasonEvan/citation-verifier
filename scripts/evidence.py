@@ -124,7 +124,8 @@ def search(db, args):
 
 def anchor(db, evidence):
     row = db.execute(_SELECT + _FROM + ' WHERE p.rowid=?', (evidence['passage_id'],)).fetchone()
-    if row is None or evidence['quote'] not in row['text']:
+    if (row is None or not isinstance(evidence['quote'], str) or not evidence['quote'].strip()
+            or evidence['quote'] not in row['text']):
         raise ValueError(f"Exact quote not found in passage {evidence['passage_id']}")
     visual = evidence.get('visual')
     if row['ocr'] and not visual:

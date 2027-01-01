@@ -31,6 +31,22 @@ def _author_year(text):
     return match.group(1).casefold(), match.group(2).casefold()
 
 
+def _year_targets(text, first_author=None):
+    """Carry an author across consecutive years, never across an unknown author."""
+    authors = {m.start(2): m[1].split()[0].casefold() for m in _AUTHOR_YEAR.finditer(text)}
+    author = first_author
+    previous = 0
+    keys = []
+    for year in re.finditer(rf'\b{_YEAR}\b', text):
+        if year.start() in authors:
+            author = authors[year.start()]
+        elif not re.fullmatch(r'\s*(?:[,;]|\band\b)?\s*', text[previous:year.start()]):
+            author = None
+        keys.append((author or '', year[0].casefold()))
+        previous = year.end()
+    return keys
+
+
 def _numeric_keys(value):
     """Expand only small, ascending ranges; never allocate for huge ranges."""
     keys = []
@@ -75,19 +91,29 @@ def inventory(blocks: list[dict], bib: Path | None = None) -> dict:
             in_references = True
         elif block.get('heading') or re.match(r'^\s*(?:Appendix|Lampiran)\b', scan, re.I):
             in_references = False
+        start = scan.find(r'\begin{thebibliography}')
+        if start >= 0:
+            if scan[:start].strip() and not in_references:
+                body.append(dict(block, scan=scan[:start]))
+            text = re.sub(r'^\\begin\{thebibliography\}\s*\{[^}]*\}', '', block['text'][start:])
+            in_references = True
         if _BIBITEM.match(text):
             in_references = True
         if not in_references:
             body.append(block)
             continue
         entries = []
+        end = r'\end{thebibliography}'
+        if end in scan:
+            in_references = False
+            after = scan.index(end) + len(end)
+            if scan[after:].strip():
+                body.append(dict(block, scan=' ' * after + scan[after:]))
+            text = text.partition(end)[0]
         for line in text.splitlines():
             line = line.strip()
             if not line or re.fullmatch(r'[-=]+', line) or line.startswith(r'\begin{thebibliography}'):
                 continue
-            if line.startswith(r'\end{thebibliography}'):
-                in_references = False
-                break
             if not entries or _BIBITEM.match(line) or _NUMBERED_REF.match(line) or re.match(rf'{_NAME},', line):
                 entries.append(line)
             else:
@@ -155,16 +181,14 @@ def inventory(blocks: list[dict], bib: Path | None = None) -> dict:
             if keys:
                 add(match.start(), match.end(), 'latex', keys, 'key')
         for match in _NARRATIVE.finditer(scan):
-            add(match.start(), match.end(), 'author-year-narrative',
-                [(match.group(1).split()[0].casefold(), match.group(2).casefold())], 'author-year')
+            keys = _year_targets(scan[match.start(2):match.end()-1], match[1].split()[0].casefold())
+            add(match.start(), match.end(), 'author-year-narrative', keys, 'author-year', len(keys) > 1)
         for match in _PAREN.finditer(scan):
             inner = match.group()[1:-1]
-            authors = list(_AUTHOR_YEAR.finditer(inner))
-            if authors:
-                keys = [(m.group(1).split()[0].casefold(), m.group(2).casefold()) for m in authors]
-                years = re.findall(rf'\b{_YEAR}\b', inner)
+            if _AUTHOR_YEAR.search(inner):
+                keys = _year_targets(inner)
                 add(match.start(), match.end(), 'author-year-parenthetical', keys, 'author-year',
-                    len(years) != len(authors) or
+                    len(keys) > 1 or
                     bool(re.search(r'\b(?:see|cf|e\.g\.|cited in)\b', inner, re.I)))
             elif _NUMBERS.fullmatch(inner):
                 keys = _numeric_keys(inner)

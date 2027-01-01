@@ -14,6 +14,29 @@ from retrieval import FetchError
 from verify import parser, run
 
 
+def test_local_index_preserves_related_documents(tmp_path):
+    from identity import inspect_document, profile
+    from resolution import _local_hits, _local_index
+
+    texts = [
+        'Pilot accuracy in classrooms\nExample 2025\nDOI: 10.5555/pilot',
+        'Pilot accuracy in classrooms\nExample 2025\nDOI: 10.5555/wrong',
+        'Unrelated title\nDOI: 10.5555/pilot',
+        'Other content\nReferences\nDOI: 10.5555/pilot',
+        'Punctuation only',
+    ]
+    local = [(tmp_path / str(i), text) for i, text in enumerate(texts)]
+    index = _local_index(local)
+    for bibliography in ('Example (2025). Pilot accuracy in classrooms. DOI: 10.5555/pilot',
+                         'DOI: 10.5555/pilot', 'Example (2025). Pilot accuracy in classrooms.',
+                         'Example (2025). !!!'):
+        expected = profile({'bibliography': bibliography})
+        exhaustive = [(path, text, check) for path, text in local
+                      if (check := inspect_document(expected, text))['related']]
+        indexed = [hit for hit in _local_hits(expected, local, index) if hit[2]['related']]
+        assert indexed == exhaustive
+
+
 TITLE = 'Pilot accuracy in classrooms'
 HEADER = f'{TITLE}\nA. Example (2025)\nDOI: 10.5555/Pilot'
 BIB = f'Example, A. (2025). {TITLE}. Studies. https://doi.org/10.5555/Pilot.'

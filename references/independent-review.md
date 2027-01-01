@@ -13,6 +13,8 @@ For proposed support with `CITATION_SCOPE`, identify the exact clause, referent 
 
 ## Disagreement
 
+A claim beginning with a pronoun or demonstrative can also trigger `CITATION_SCOPE`. Resolve the antecedent from the original statement, not from the source that happens to fit. After reconciliation `status` shows the effective assessment; the final JSON report retains both readings.
+
 If the verdict or structured checks differ, the report is blocked. Compare both readings via `status`. Reopen the relevant original pages, methods, exclusions, notice and table headers. Identify the exact disagreement and which evidence resolves it. Select `reconcile --workdir PRIMARY --choice first --reason TEXT` or `--choice second` only when the selected reading already substantiates the final verdict. Address contrary excerpts explicitly. Both readings, the rationale and a human flag remain in the report. Do not vote or invent a compromise claim.
 
 If the disagreement persists, use `--choice human` with a specific question for the researcher. The report abstains with AMBIGUOUS; if a second reading was unavailable it uses UNVERIFIABLE. Both require human review. No first-pass suggestion is promoted in an abstention. Run `validate` and `report` in PRIMARY, not the packet. Use the final assessment, not the provisional primary verdict. Review decisions are write-once; start a fresh assessment if the underlying evidence changes.

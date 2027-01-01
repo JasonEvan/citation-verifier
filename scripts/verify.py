@@ -57,6 +57,7 @@ def parser():
             cmd.add_argument('--refresh', action='store_true', help='Refresh cached responses with --online')
             cmd.add_argument('--max-mb', type=int, default=50)
             cmd.add_argument('--timeout', type=float, default=20)
+            cmd.add_argument('--summary-only', action='store_true', help='Store full records, return counts only')
             cmd.add_argument('--limit', type=int)
             cmd.add_argument('--offset', type=int, default=0)
         elif name == 'inventory':

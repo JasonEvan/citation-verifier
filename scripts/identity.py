@@ -91,6 +91,13 @@ def header(text):
     return re.split(r'(?im)^\s*(?:references|bibliography|works cited|daftar pustaka)\s*:?\s*$', text[:4000])[0]
 
 
+def document_keys(text):
+    """Index every possible DOI and normalized title token in a document header."""
+    front = header(text)
+    return ({doi(m.group()) for m in _DOI.finditer(front)} - {None},
+            set(words(front).split()))
+
+
 def inspect_document(expected, text):
     """Classify a header independently of filenames, search rank and origin URL."""
     front = header(text)

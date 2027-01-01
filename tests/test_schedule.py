@@ -131,6 +131,23 @@ def test_budget_does_not_truncate_or_record_unseen_passages(cv, tmp_path):
     assert cv('search', '--offset', 1, '--max-chars', 300, folder=pair)[0]['text'] == 'Second [2].'
 
 
+def test_queue_budget_resumes_without_losing_tasks(cv, approvals):
+    cv('batch', '--limit', 1, data=approvals)
+    offset = 0
+    seen = []
+    while True:
+        page = cv('next', '--limit', 100, '--max-chars', 512, '--offset', offset)
+        assert len(json.dumps(page, ensure_ascii=False)) <= 512
+        seen.extend((item['action'], item.get('claim_id'), item.get('reference_id')) for item in page['items'])
+        if page['next_offset'] is None:
+            break
+        assert page['next_offset'] > offset
+        offset = page['next_offset']
+    assert len(seen) == len(set(seen)) == 3
+    assert sum(action == 'ASSESS' for action, _, _ in seen) == 1
+    assert sum(action == 'ATTEST' for action, _, _ in seen) == 2
+
+
 def test_batch_rejects_symlink_and_resource_violations(cv, tmp_path, approvals):
     outside = tmp_path / 'unrelated'
     outside.mkdir()

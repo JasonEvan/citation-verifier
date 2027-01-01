@@ -2,7 +2,7 @@
 
 An offline-first Agent Skill for manuscript citation analysis and **one atomic claim against one paper per evidence audit**. Python extracts markers, resolves references, indexes evidence and rejects invalid quotes, locations and verdict combinations. The agent interprets scope and meaning. No LLM API or external database required.
 
-**1.0.0rc1 — evaluation candidate, not a stable release.** See [reproducible results, failed gates and limitations](tests/evaluation/README.md). The synthetic first-pass false-supported rate exceeded the release threshold. A second reading is a safeguard, not proof that a mistake was corrected.
+**1.0.0rc2 — evaluation candidate, not a stable release.** See the [synthetic baseline](tests/evaluation/README.md) and [real-paper holdout and scaling results](tests/evaluation/holdout/README.md). Escalation is not a corrected verdict. The current evidence is insufficient to establish a false-supported rate below 2%.
 
 ## Install
 
@@ -33,6 +33,8 @@ Project `.agents/skills/citation-verifier` symlink discovery was confirmed in OM
 The inventory tracks each `init-claim` or `batch` pair. Use `next` to resume, `batch` for bounded preparation after checking the selected sources, and `report` on that inventory to export Markdown and [structured JSON](schemas/manuscript-report.schema.json). See [batch, checkpoint and recovery commands](references/batch.md). No background process, hosted model or vector database is required. **Upgrade:** pre-0.6 pair workdirs are not registered. The new review policy invalidates older tracked pairs; retain historical reports and recheck stale items with fresh attestations and `batch --retry`. Standalone `init` remains independent.
 
 ## Inventory a manuscript
+
+Candidate counts include pending markers. Citation occurrence counts include only reviewed dispositions other than `NOT_CITATION`. Re-extract older manuscripts with grouped author-year citations or prose after a LaTeX bibliography: a new parser cannot recover missing targets from old snapshots. Check every listed year when mapping groups.
 
 From the repository root, with the dependencies installed:
 

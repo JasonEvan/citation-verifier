@@ -1,0 +1,1 @@
+Your excerpt was not literal: words split across PDF lines must not be joined. Quote verbatim from a single line, including only the essential words in that line.

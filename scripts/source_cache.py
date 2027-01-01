@@ -113,6 +113,10 @@ def load(inventory, cache_key):
                     or any(value is not None and not isinstance(value, str) for value in row[3:6])
                     or type(row[6]) is not bool):
                 return None
+            # OCR passages must retain their page provenance so that anchoring
+            # cannot bypass visual verification after a cache hit.
+            if row[6] != (ocr is not None and row[1] in ocr['pages']):
+                return None
         return payload
     except (OSError, ValueError, TypeError, KeyError, RecursionError):
         return None

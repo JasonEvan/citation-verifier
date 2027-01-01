@@ -62,11 +62,22 @@ def _transitions(text):
     return {tuple(_numbers(start + ' to ' + end)) for start, end in spans}
 
 
+_P_BOUND = re.compile(r'\bp\s*(<=|>=|[<>=≤≥])\s*(\d*\.?\d+(?:e[+-]?\d+)?)', re.I)
+
+
+def _bounds(text):
+    return {(op.replace('≤', '<=').replace('≥', '>='), Decimal(value))
+            for op, value in _P_BOUND.findall(text)}
+
+
 def _check_quantities(text, evidence, label):
     numbers = _numbers(text)
     quoted = set(_numbers(evidence))
     if not set(numbers) <= quoted:
         raise ValueError(f'{label} contains numbers absent from the relevant evidence')
+    bounds = _bounds(text)
+    if bounds and not bounds <= _bounds(evidence):
+        raise ValueError(f'{label} has an unverified p-value comparison')
     if not _ratios(text) <= _ratios(evidence):
         raise ValueError(f'{label} has an unsupported numerator or denominator')
     if numbers and _RELATIVE.search(text) and not _RELATIVE.search(evidence):
@@ -123,7 +134,8 @@ def evaluate(claim: dict, assessment: dict, source: dict) -> list[str]:
     if verdict == 'SUPPORTED':
         statement = claim.get('statement', '')
         # A detached clause can lose the antecedent or silently select one statistic.
-        if ';' in statement or re.search(r'\b(?:whereas|respectively)\b', statement, re.I):
+        if (';' in statement or re.search(r'\b(?:whereas|respectively)\b', statement, re.I)
+                or re.match(r'(?:it|its|they|their|these|those|this|that|there)\b', text.strip(), re.I)):
             reasons.append('CITATION_SCOPE')
         if re.search(r"\b(?:authors?|researchers?|investigators?|cited (?:study|paper))\b", text, re.I):
             reasons.append('AUTHOR_ATTRIBUTION')

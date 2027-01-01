@@ -144,7 +144,10 @@ def handle(db, args, claim, source, primary):
     reasons = first['review']['reasons'] if first else []
     status = _status(state, primary, reasons)
     if args.command == 'status':
-        return dict(claim=claim, reference=source, assessment=primary, review=_details(state, primary, reasons))
+        effective = primary
+        if 'choice' in state:
+            effective = _final(db, claim, source, primary, state, first)['assessment']
+        return dict(claim=claim, reference=source, assessment=effective, review=_details(state, primary, reasons))
     if args.command == 'review-packet':
         if state or status != 'PENDING':
             raise ValueError('Expected a pending primary assessment without an existing packet')

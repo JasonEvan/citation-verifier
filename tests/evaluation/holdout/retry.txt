@@ -1,0 +1,1 @@
+The previous reading failed structural validation. Re-examine the original. Return one SHORT, literal, contiguous excerpt (under 120 characters, avoid newlines). For PARTIALLY_SUPPORTED and OVERGENERALIZED quote the component actually supported and use relation supports. If the claim is directly incompatible, use CONTRADICTED and contradicts. Output requested JSON fields only.
