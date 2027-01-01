@@ -4,7 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "citation-verifier"
-version = "1.0.0rc3"
+version = "1.0.0rc4"
+license = {file = "LICENSE"}
 description = "Local manuscript citation analysis and evidence-based claim reviews"
 requires-python = ">=3.11"
 dependencies = [

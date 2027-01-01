@@ -2,11 +2,55 @@
 
 An offline-first Agent Skill for manuscript citation analysis and **one atomic claim against one paper per evidence audit**. Python extracts markers, resolves references, indexes evidence and rejects invalid quotes, locations and verdict combinations. The agent interprets scope and meaning. No LLM API or external database required.
 
-**1.0.0rc3 — evaluation candidate, not a stable release.** See the [synthetic baseline](tests/evaluation/README.md), [real-paper holdout](tests/evaluation/holdout/README.md) and [autonomous agent trials](tests/evaluation/agent-trials.md). Escalation is not a corrected verdict. The current evidence is insufficient to establish a false-supported rate below 2%.
+**1.0.0rc4 — release candidate, not stable.** The [benchmark and release decision](#benchmark-and-release-decision) explain why a successful installation does not establish academic accuracy.
 
 ## Install
 
-From this repository's root (directory name `citation-verifier`), use Python 3.11+ with SQLite FTS5:
+Use Python 3.11+ with SQLite FTS5. The distribution is a skill directory, **not a standalone pip package**. Choose either the ZIP or a source checkout. Dependency installation may require internet access; source retrieval during audits is offline by default.
+
+### ZIP into one project
+
+Download `citation-verifier-1.0.0rc4.zip` and its `.sha256` file from a trusted source. From the target project, with both files in the current directory, verify the checksum before unpacking. A checksum detects corruption, not a malicious distributor. These commands refuse to overwrite an existing skill. Use a fresh directory for upgrades and retain audit workdirs separately.
+
+macOS / Linux:
+
+```sh
+(
+  set -eu
+  file=citation-verifier-1.0.0rc4.zip
+  if command -v sha256sum >/dev/null; then sha256sum -c "$file.sha256"; else shasum -a 256 -c "$file.sha256"; fi
+  dest=.agents/skills/citation-verifier
+  mkdir -p .agents/skills
+  mkdir "$dest"
+  python3 -m zipfile -e "$file" .agents/skills
+  cd "$dest"
+  python3 -m venv .venv
+  .venv/bin/python -m pip install .
+  .venv/bin/python scripts/verify.py --help
+)
+```
+
+Windows PowerShell (Python launcher; no activation script needed):
+
+```powershell
+$file = 'citation-verifier-1.0.0rc4.zip'
+$expected = ((Get-Content "$file.sha256" -Raw -ErrorAction Stop) -split '\s+')[0]
+if ((Get-FileHash $file -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expected) { throw 'Checksum mismatch' }
+$dest = '.agents\skills\citation-verifier'
+New-Item -ItemType Directory -Path $dest -ErrorAction Stop | Out-Null
+Expand-Archive -LiteralPath $file -DestinationPath '.agents\skills' -ErrorAction Stop
+py -3 -m venv "$dest\.venv"
+if ($LASTEXITCODE) { throw 'Cannot create environment' }
+& "$dest\.venv\Scripts\python.exe" -m pip install $dest
+if ($LASTEXITCODE) { throw 'Cannot install dependencies' }
+& "$dest\.venv\Scripts\python.exe" "$dest\scripts\verify.py" --help
+```
+
+Restart discovery or open a new agent session. Try: “Use citation-verifier to inventory `manuscript.pdf` offline; save the audit in `audit/`.” If not discovered, point the agent at `.agents/skills/citation-verifier/SKILL.md`. On platforms without secure directory-relative file operations, the optional parsed-source cache is disabled; pair databases still persist.
+
+### Source checkout
+
+From the repository root (directory name `citation-verifier`):
 
 ```sh
 python3 -m venv .venv
@@ -110,7 +154,7 @@ The example is manually annotated, not a model prediction. Expect `SUPPORTED`, p
 
 ## Semantic review and synthesis
 
-Version 0.5 requires a structured `checks` object instead of a self-declared `review` field. Final pair reports use schema 1.1. Retain old reports separately and reassess older submissions in fresh workdirs. Review status is derived from the recorded workflow. The two examples above replay annotated readings, **not** independent model reviews. `NON_ISOLATED` explicitly flags human review even on agreement.
+Assessments require a structured `checks` object instead of a self-declared `review` field. Final pair reports use schema 1.1. Retain old reports separately and reassess older submissions in fresh workdirs. Review status is derived from the recorded workflow. The two examples above replay annotated readings, **not** independent model reviews. `NON_ISOLATED` explicitly flags human review even on agreement.
 
 `submit` records a provisional reading. `status` shows risk reasons. When review is `PENDING`, follow [independent review](references/independent-review.md); `validate` and `report` refuse pending or disputed verdicts. If no reviewer is available, record why with `reconcile --workdir DIR --choice human --reason TEXT` to produce an explicit abstention.
 
@@ -151,6 +195,29 @@ Install `pip install '.[visual]'` in the skill environment for local PDFium rend
 - SQLite FTS5 ranks any matching tokens; `--phrase` matches a token sequence, not punctuation. Omit `--query` to inspect all blocks in order. `--offset` starts at 0; `--limit` defaults to 8 (max 100). PDF indices and character offsets start at 0; passage IDs and extracted block numbers start at 1. Blank lines, detected headings, captions and tabular rows delimit blocks. Block numbers reset on each page. The first exact occurrence within a block is anchored. Quote enough context to disambiguate it.
 - Follow [the rubric](references/verification-rubric.md). Submit only the assessment object defined in [the schema](schemas/audit-result.schema.json) under `$defs.assessment`, not a whole report. Limit each quote to 600 characters or less if licensing requires. Locations are derived, not supplied. Use exact extracted text, including line breaks. Validation checks against the trusted local SQLite index and verifies the source SHA-256 before submission and reporting. It does not validate semantic relevance, completeness of searches or handwritten manuscript fields. Do not import another party's database.
 - Dependencies: pypdf for page text, python-docx for Word, markdown-it-py for Markdown, bibtexparser for BibTeX and jsonschema for portable contracts. LaTeX citation commands are scanned as source to retain exact markers. CLI and storage use the standard library.
+
+## Benchmark and release decision
+
+**Stable release blocked.** The [120-case development benchmark](tests/evaluation/README.md) scores recorded first readings, not final independent audits. Rerun `python tests/evaluation/evaluate.py --predictions tests/evaluation/predictions.json --strict` in the test environment. A missed gate exits 1. Do not treat this scorer alone as release approval.
+
+| Measure | Result | Required |
+|---|---:|---:|
+| Numeric citation extraction F1 | 100% | ≥95% |
+| Offline reference resolution | 126/126 | ≥95% |
+| Evidence Recall@10 | 97/98 | ≥90% |
+| Accepted quotation integrity | 98/98 | 100% |
+| Verdict macro F1 | 89.29% | ≥85% |
+| False support among non-supported cases | **3/91 (3.30%)** | ≤2% |
+| Audit coverage | 120/120 | 100% |
+| Separate [real-paper workflow replays](tests/evaluation/holdout/README.md) | 30 | ≥30 |
+
+The replays used constructed claims and short JOSS papers with recorded model readings. After mandatory review, 25/30 verdicts matched the annotations, seven went to humans and 0/23 negative cases received false support. Even assuming representative independent negatives, that zero has a one-sided 95% upper bound of about 12.2%. Do not pool these results with the synthetic cases or count escalation as correction. [Autonomous trials](tests/evaluation/agent-trials.md) cover one shared fixture, not 30 independent agent-led manuscript audits. Before promotion, evaluate final verdicts on new, diverse, independently adjudicated claims and report abstentions and uncertainty alongside the error rate.
+
+## Distribution and licensing
+
+From a reviewed Git checkout run `python3 tools/build_release.py`. It writes the versioned ZIP and SHA-256 sidecar under `dist/`, using tracked runtime, documentation, example and test files plus root metadata. Commit new packaged resources before building. It does not tag, upload, include a virtual environment or bundle original PDFs. Use a clean checkout: working-tree edits to tracked files are included. The archive workflow tests the extracted skill on macOS, Linux and Windows; a configured job is not evidence of a successful run.
+
+[MIT](LICENSE) covers original project material. JOSS quotations and their transcriptions remain under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see [paper credits and DOIs](tests/evaluation/holdout/citations.json) and [example credits](examples/open-access/readings.json). Extracts may have altered layout or transcription errors; reviewer text and constructed claims are not statements by the original authors. Other papers supplied by users retain their own licenses.
 
 ## Check the skill
 
