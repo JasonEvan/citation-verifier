@@ -158,13 +158,27 @@ def markdown(report):
                     field(key.title(), pair.get('reference', {}).get(key))
                 for key in ('verdict', 'explanation', 'limitations', 'revision', 'human_review'):
                     field(key.replace('_', ' ').title(), assessment.get(key))
-                field('Review status', pair.get('review', {}).get('status'))
-                field('Reconciliation', pair.get('review', {}).get('rationale'))
-                for anchor in pair.get('anchors', []):
-                    field('Evidence quote', anchor.get('quote'))
-                    for key, value in anchor.items():
-                        if key != 'quote':
-                            field('Anchor ' + key.replace('_', ' '), value)
+                review = pair.get('review', {})
+                field('Review status', review.get('status'))
+                field('Review mode', review.get('mode'))
+                field('Reconciliation', review.get('rationale'))
+                for reason in review.get('reasons', []):
+                    field('Review trigger', reason)
+                groups = [('Evidence', pair.get('anchors', []))]
+                if review.get('choice'):
+                    for role in ('primary', 'secondary'):
+                        if role in review:
+                            label = f'{role.title()} reading (not the final verdict)'
+                            field(label, review[role]['verdict'])
+                            field(label + ' explanation', review[role]['explanation'])
+                            if not pair['anchors'] or review[role]['evidence'] != assessment['evidence']:
+                                groups.append((label, review[role + '_anchors']))
+                for label, anchors in groups:
+                    for anchor in anchors:
+                        field(label + ' quote', anchor.get('quote'))
+                        for key, value in anchor.items():
+                            if key != 'quote':
+                                field('Anchor ' + key.replace('_', ' '), value)
     lines.extend(['', '## Citation occurrences'])
     for item in report['occurrences']:
         occurrence, decision = item['occurrence'], item['decision']
