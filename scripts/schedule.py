@@ -257,7 +257,8 @@ def run_inventory(db, args):
     pairs, syntheses = ledger.snapshot()
     if args.command == 'report':
         from manuscript_report import build
-        return build(ledger.data, ledger.decisions, ledger.resolutions, pairs, syntheses)
+        blocks = (json.loads(row[0]) for row in db.execute('SELECT data FROM blocks ORDER BY rowid'))
+        return build(ledger.data, ledger.decisions, ledger.resolutions, pairs, syntheses, blocks=blocks)
     if not 1 <= args.limit <= 100 or args.offset < 0 or args.max_chars < 512:
         raise ValueError('Use limit 1..100, nonnegative offset and at least 512 characters')
     items = []

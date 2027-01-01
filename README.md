@@ -2,7 +2,7 @@
 
 An offline-first Agent Skill for manuscript citation analysis and **one atomic claim against one paper per evidence audit**. Python extracts markers, resolves references, indexes evidence and rejects invalid quotes, locations and verdict combinations. The agent interprets scope and meaning. No LLM API or external database required.
 
-**1.0.0rc4 — release candidate, not stable.** The [benchmark and release decision](#benchmark-and-release-decision) explain why a successful installation does not establish academic accuracy.
+**1.0.0rc5 — release candidate, not stable.** The [benchmark and release decision](#benchmark-and-release-decision) explain why a successful installation does not establish academic accuracy.
 
 ## Install
 
@@ -10,14 +10,14 @@ Use Python 3.11+ with SQLite FTS5. The distribution is a skill directory, **not 
 
 ### ZIP into one project
 
-Download `citation-verifier-1.0.0rc4.zip` and its `.sha256` file from a trusted source. From the target project, with both files in the current directory, verify the checksum before unpacking. A checksum detects corruption, not a malicious distributor. These commands refuse to overwrite an existing skill. Use a fresh directory for upgrades and retain audit workdirs separately.
+Download `citation-verifier-1.0.0rc5.zip` and its `.sha256` file from a trusted source. From the target project, with both files in the current directory, verify the checksum before unpacking. A checksum detects corruption, not a malicious distributor. These commands refuse to overwrite an existing skill. Use a fresh directory for upgrades and retain audit workdirs separately.
 
 macOS / Linux:
 
 ```sh
 (
   set -eu
-  file=citation-verifier-1.0.0rc4.zip
+  file=citation-verifier-1.0.0rc5.zip
   if command -v sha256sum >/dev/null; then sha256sum -c "$file.sha256"; else shasum -a 256 -c "$file.sha256"; fi
   dest=.agents/skills/citation-verifier
   mkdir -p .agents/skills
@@ -33,7 +33,7 @@ macOS / Linux:
 Windows PowerShell (Python launcher; no activation script needed):
 
 ```powershell
-$file = 'citation-verifier-1.0.0rc4.zip'
+$file = 'citation-verifier-1.0.0rc5.zip'
 $expected = ((Get-Content "$file.sha256" -Raw -ErrorAction Stop) -split '\s+')[0]
 if ((Get-FileHash $file -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expected) { throw 'Checksum mismatch' }
 $dest = '.agents\skills\citation-verifier'
@@ -77,6 +77,19 @@ Project `.agents/skills/citation-verifier` symlink discovery was confirmed in OM
 Example request: “Use citation-verifier to audit every citation in manuscript.pdf against the local files in papers/. Work offline, keep the originals unchanged and save the audit in audit/. Return the Markdown and JSON reports with evidence, limitations and proposed edits.” Identify any supplied complete study texts versus abstracts. In a new session on the same machine, ask the agent to continue the existing audit in that directory. Keep the original paths intact.
 
 The inventory tracks each `init-claim` or `batch` pair. Use `next` to resume, `batch` for bounded preparation after checking the selected sources, and `report` on that inventory to export Markdown and [structured JSON](schemas/manuscript-report.schema.json). See [batch, checkpoint and recovery commands](references/batch.md). No background process, hosted model or vector database is required. **Upgrade:** pre-0.6 pair workdirs are not registered. The new review policy invalidates older tracked pairs; retain historical reports and recheck stale items with fresh attestations and `batch --retry`. Standalone `init` remains independent.
+
+## Citation Evidence Matrix
+
+Run `cv report --workdir "$work"` on the **manuscript inventory**, not an individual pair. Existing inventories can regenerate reports without resubmitting assessments. See the [two-claim example](examples/manuscript-audit/matrix.md).
+
+- `reports/manuscript-report.md` puts a comparison table between the summary and claim details. Read the exact manuscript wording alongside numbered source excerpts, their locations, the pair verdict and explanation.
+- `reports/manuscript-result.json` uses [manuscript schema 1.1](schemas/manuscript-report.schema.json). The new `citation_matrix` array includes the atomic claim, occurrence, reference, original anchors, suggested revision and review flag. The existing `claims` section retains collective verdicts and provisional readings separately.
+- `reports/citation-matrix.csv` is UTF-8 with a BOM. Import as text to preserve identifiers. Spreadsheet exports prefix formula-like strings with an apostrophe and display forbidden XML controls as escapes. Use JSON for verbatim data.
+- `reports/citation-matrix.xlsx` is generated automatically when `openpyxl` is installed. From the skill root run `.venv/bin/python -m pip install '.[spreadsheet]'` (Windows: `& .\.venv\Scripts\python.exe -m pip install '.[spreadsheet]'`). Filter by status or review flag. If Excel's limits would truncate a value, use the CSV and JSON instead. Only paths returned by the latest successful `report` are current.
+
+One row represents **one occurrence × one mapped atomic claim × one associated reference**. Repeated citations remain separate. Row counts are not claim or citation counts. Unmapped candidates, including pending or skipped ones, get one row without a guessed reference. Only `NOT_CITATION` is excluded. Sentence boundaries are heuristic; `scope: context` means inspect the larger excerpt. The original extracted block and marker offsets stay in `occurrences`. A page break may be represented by a newline and a page range. PDF evidence indices are zero-based, not printed page numbers. Visual notes are interpretations, not quotations.
+
+`VALID` means `SUPPORTED` for this pair only, subject to `human_review`. `PARTIALLY VALID` and `OVERGENERALIZED` flag scope problems. `INVALID` means `UNSUPPORTED`, `CONTRADICTED` or `MISATTRIBUTED`; check the exact verdict and reason. It does not mean the paper is fabricated. `UNVERIFIABLE` includes blocked access, `AMBIGUOUS` includes unclear scope, and `NOT AUDITED` includes pending, stale or skipped work. A null `verdict` means no final assessment, regardless of the display label. No provisional quotes are used to fill gaps. Check the separate reference issues and overall synthesis before revising the manuscript.
 
 ## Inventory a manuscript
 

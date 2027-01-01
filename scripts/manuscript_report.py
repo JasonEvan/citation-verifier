@@ -3,6 +3,7 @@ from collections import Counter
 import json
 from pathlib import Path
 from jsonschema import Draft202012Validator
+from citation_matrix import build_matrix, markdown_table
 from identity import doi
 
 _SCHEMA = Draft202012Validator(json.loads(
@@ -14,7 +15,7 @@ _INVALID = {'REFERENCE_NOT_FOUND', 'IDENTITY_UNCONFIRMED', 'METADATA_MISMATCH',
             'DOI_MISMATCH', 'VERSION_MISMATCH', 'RETRACTED', 'RETRACTION'}
 
 
-def build(data, decisions, resolutions, pairs, syntheses):
+def build(data, decisions, resolutions, pairs, syntheses, *, blocks=()):
     references = {r['id']: r for r in data['references']}
     claims = {}
     occurrences = []
@@ -102,8 +103,9 @@ def build(data, decisions, resolutions, pairs, syntheses):
                'verdict_distribution': dict(verdicts), 'invalid_or_inconsistent_references': invalid,
                'inaccessible_references': inaccessible, 'human_review_claims': humans,
                'revision_claims': revisions, 'limitations': limitations}
-    output = {'schema_version': '1.0', 'inputs': data.get('inputs', {}), 'summary': summary, 'claims': results,
-              'occurrences': occurrences, 'references': issues}
+    matrix = build_matrix(occurrences, results, blocks)
+    output = {'schema_version': '1.1', 'inputs': data.get('inputs', {}), 'summary': summary, 'claims': results,
+              'occurrences': occurrences, 'references': issues, 'citation_matrix': matrix}
     _SCHEMA.validate(output)
     return output
 
@@ -130,6 +132,8 @@ def markdown(report):
         field('Verdict ' + verdict, count)
     for limitation in summary['limitations']:
         field('Limitation', limitation)
+    lines.append('')
+    lines.extend(markdown_table(report['citation_matrix']))
     lines.extend(['', '## Claims'])
     for claim in report['claims']:
         lines.extend(['', '### ' + claim['id']])

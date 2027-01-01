@@ -6,7 +6,7 @@ import sqlite3
 import sys
 from contextlib import closing
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from pypdf.errors import PyPdfError
 
@@ -186,15 +186,29 @@ def export(workdir, report, *, name='audit', renderer=markdown):
     if folder.is_symlink():
         raise ValueError('Refusing a symlinked output directory')
     paths = {}
-    for suffix, text in [('result.json', json.dumps(report, ensure_ascii=False, indent=2) + '\n'),
-                         ('report.md', renderer(report))]:
-        dest = folder / f'{name}-{suffix}'
-        if dest.parent != folder or dest.is_symlink():
+    with TemporaryDirectory(dir=folder) as temporary:
+        stage = Path(temporary)
+        files = {'json': stage / f'{name}-result.json', 'md': stage / f'{name}-report.md'}
+        if any(path.parent != stage for path in files.values()):
             raise ValueError('Unsafe report destination')
-        with NamedTemporaryFile('w', encoding='utf-8', dir=folder, delete=False) as stream:
-            stream.write(text)
-        Path(stream.name).replace(dest)
-        paths[dest.suffix[1:]] = str(dest)
+        files['json'].write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        files['md'].write_text(renderer(report), encoding='utf-8')
+        if name == 'manuscript':
+            from matrix_sheets import write_sheets
+            sheets = write_sheets(stage, report['citation_matrix'])
+            if 'xlsx_warning' in sheets:
+                paths['xlsx_warning'] = sheets.pop('xlsx_warning')
+            files.update({key: Path(value) for key, value in sheets.items()})
+        for key, path in files.items():
+            dest = folder / path.name
+            if dest.is_symlink() or dest.is_dir():
+                raise ValueError('Unsafe report destination')
+            paths[key] = str(dest)
+        for key, path in files.items():
+            path.chmod(0o600)
+            path.replace(paths[key])
+        if name == 'manuscript' and 'xlsx' not in files and (folder / 'citation-matrix.xlsx').exists():
+            paths['xlsx_warning'] = paths.get('xlsx_warning', '') + ' Existing XLSX is stale; use the current CSV.'
     return paths
 
 

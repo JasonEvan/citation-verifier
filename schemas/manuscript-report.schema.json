@@ -3,9 +3,10 @@
   "title": "Manuscript citation audit report",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "summary", "claims", "occurrences", "references"],
+  "required": ["schema_version", "summary", "claims", "occurrences", "references", "citation_matrix"],
   "properties": {
-    "schema_version": {"const": "1.0"},
+    "schema_version": {"const": "1.1"},
+    "citation_matrix": {"type": "array", "items": {"$ref": "#/$defs/matrixRow"}},
     "inputs": {"type": "object"},
     "summary": {
       "type": "object",
@@ -44,6 +45,47 @@
   },
   "$defs": {
     "count": {"type": "integer", "minimum": 0},
+    "nullableText": {"type": ["string", "null"]},
+    "matrixRow": {
+      "type": "object", "additionalProperties": false,
+      "required": ["number", "occurrence_id", "claim_id", "reference_id", "citation", "sentence", "location", "scope", "atomic", "bibliography", "doi", "status", "verdict", "human_review", "processing", "explanation", "revision", "evidence"],
+      "properties": {
+        "number": {"type": "integer", "minimum": 1},
+        "occurrence_id": {"type": "string", "pattern": "^CIT-[0-9]{3,}$"},
+        "claim_id": {"type": ["string", "null"], "pattern": "^CLM-[0-9]{3,}$"},
+        "reference_id": {"type": ["string", "null"], "pattern": "^REF-[0-9]{3,}$"},
+        "citation": {"type": "string"}, "sentence": {"type": "string"},
+        "location": {"type": "string"}, "scope": {"enum": ["sentence", "context"]},
+        "atomic": {"$ref": "#/$defs/nullableText"}, "bibliography": {"$ref": "#/$defs/nullableText"},
+        "doi": {"$ref": "#/$defs/nullableText"},
+        "status": {"enum": ["VALID", "PARTIALLY VALID", "OVERGENERALIZED", "INVALID", "UNVERIFIABLE", "AMBIGUOUS", "NOT AUDITED"]},
+        "verdict": {"enum": [null, "SUPPORTED", "PARTIALLY_SUPPORTED", "OVERGENERALIZED", "UNSUPPORTED", "CONTRADICTED", "MISATTRIBUTED", "UNVERIFIABLE", "AMBIGUOUS"]},
+        "human_review": {"type": "boolean"},
+        "processing": {"enum": ["FINAL", "PENDING", "SKIPPED", "ERROR", "BLOCKED", "REVIEW", "CONFLICT", "STALE", "AMBIGUOUS", "UNRESOLVED"]},
+        "explanation": {"$ref": "#/$defs/nullableText"}, "revision": {"$ref": "#/$defs/nullableText"},
+        "evidence": {"type": "array", "items": {"$ref": "#/$defs/matrixAnchor"}}
+      },
+      "if": {"properties": {"processing": {"const": "FINAL"}}},
+      "then": {"properties": {"verdict": {"type": "string"}, "claim_id": {"type": "string"}, "reference_id": {"type": "string"}}},
+      "else": {"properties": {"verdict": {"type": "null"}, "evidence": {"maxItems": 0}}}
+    },
+    "matrixAnchor": {
+      "type": "object", "additionalProperties": false,
+      "required": ["quote", "passage_id", "relation", "pdf_page_index", "paragraph", "character_offset"],
+      "properties": {
+        "quote": {"type": "string", "pattern": "\\S", "maxLength": 600},
+        "relation": {"enum": ["supports", "contradicts", "context"]},
+        "passage_id": {"type": "integer", "minimum": 1},
+        "pdf_page_index": {"type": ["integer", "null"], "minimum": 0},
+        "paragraph": {"type": "integer", "minimum": 1},
+        "character_offset": {"$ref": "#/$defs/count"},
+        "section": {"$ref": "#/$defs/nullableText"}, "table": {"$ref": "#/$defs/nullableText"},
+        "figure": {"$ref": "#/$defs/nullableText"}, "ocr": {"type": "boolean"},
+        "visual": {"type": "object", "required": ["note", "image_sha256"], "properties": {
+          "note": {"type": "string"}, "image_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        }}
+      }
+    },
     "coverage": {"type": "number", "minimum": 0, "maximum": 1},
     "counts": {"type": "object", "additionalProperties": {"$ref": "#/$defs/count"}},
     "claim": {"type": "object", "additionalProperties": false,

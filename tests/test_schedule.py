@@ -105,13 +105,21 @@ def test_complete_report_and_invalidation(cv, approvals, tmp_path, monkeypatch):
     assert 'Nests were shaded.' in Path(full['md']).read_text()
     report = json.loads(Path(full['json']).read_text())
     assert report['claims'][0]['references'][0]['report']['anchors'][0]['paragraph'] == 2
+    rows = report['citation_matrix']
+    assert [r['occurrence_id'] for r in rows] == ['CIT-001', 'CIT-002', 'CIT-003', 'CIT-004']
+    assert rows[1]['claim_id'] == rows[3]['claim_id'] and rows[1]['location'] != rows[3]['location']
+    assert rows[1]['evidence'] == rows[3]['evidence']
     with monkeypatch.context() as patch:
         patch.setattr(schedule, '_policy', lambda: 'changed-rubric')
         assert cv('next')['pair_counts'] == {'STALE': 3}
     (tmp_path / 'papers/lee.txt').write_text('Changed')
     assert cv('next')['pair_counts'] == {'STALE': 2, 'FINAL': 1}
-    summary = cv('report')['summary']
+    refreshed = cv('report')
+    summary = refreshed['summary']
     assert summary['status'] == 'INCOMPLETE' and summary['coverage'] == pytest.approx(1 / 3)
+    rows = json.loads(Path(refreshed['json']).read_text(encoding='utf-8'))['citation_matrix']
+    assert rows[0]['status'] == 'VALID'
+    assert all(r['processing'] == 'STALE' and r['verdict'] is None and not r['evidence'] for r in rows[1:])
 
 
 def test_budget_does_not_truncate_or_record_unseen_passages(cv, tmp_path):

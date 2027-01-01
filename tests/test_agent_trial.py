@@ -79,5 +79,8 @@ def test_provisional_anchor_survives_human_escalation_in_manuscript_markdown(tmp
     paths = cv('report')
     md = Path(paths['md']).read_text()
     assert trial.read_json(Path(paths['json']))['claims'][0]['verdict'] == 'UNVERIFIABLE'
+    row, = trial.read_json(Path(paths['json']))['citation_matrix']
+    assert row['verdict'] == 'UNVERIFIABLE' and row['human_review'] and not row['evidence']
+    assert '28 seconds' not in md.split('## Citation Evidence Matrix')[1].split('## Claims')[0]
     assert 'Primary reading (not the final verdict)' in md and '28 seconds' in md
     assert 'QUANTITATIVE_CLAIM' in md and 'Second reading unavailable.' in md

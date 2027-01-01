@@ -1,5 +1,6 @@
 """Exercise the real inventory CLI on reproducible local-only manuscripts."""
 import argparse
+import csv
 import json
 import sys
 import time
@@ -77,6 +78,18 @@ def measure(size, batch_limit, budget):
         report = invoke('report')
         assert report['summary']['status'] == 'INCOMPLETE'
         assert report['summary']['coverage'] == 0
+        rows = json.loads(Path(report['json']).read_text(encoding='utf-8'))['citation_matrix']
+        assert len(rows) == size and all(r['status'] == 'NOT AUDITED' and not r['evidence'] for r in rows)
+        with Path(report['csv']).open(encoding='utf-8-sig', newline='') as stream:
+            assert [r['Reference ID'] for r in csv.DictReader(stream)] == [f'REF-{i:03}' for i in range(1, size + 1)]
+        if 'xlsx' in report:
+            from openpyxl import load_workbook
+            workbook = load_workbook(report['xlsx'], read_only=True)
+            try:
+                assert workbook.active.max_row == size + 1
+                assert workbook.active.cell(size + 1, 4).value == f'REF-{size:03}'
+            finally:
+                workbook.close()
         return dict(references=size, initialized=len(initialized), queue_items=len(seen),
                     seconds={k: round(v, 4) for k, v in timings.items()}, max_context_chars=contexts)
 

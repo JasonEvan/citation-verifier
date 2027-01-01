@@ -33,7 +33,7 @@ jobs:
         working-directory: clean install/.agents/skills/citation-verifier
         shell: bash
         run: |
-          python -m pip install ".[test]"
+          python -m pip install ".[test,spreadsheet]"
           python -m pip check
           agentskills validate "$(python -c 'import os; print(os.getcwd())')"
-          python -m pytest -q tests/test_audit.py::test_real_cli_across_processes tests/test_manuscript.py tests/test_manuscript_report.py
+          python -m pytest -q tests/test_audit.py::test_real_cli_across_processes tests/test_manuscript.py tests/test_manuscript_report.py tests/test_citation_sentences.py tests/test_matrix_sheets.py

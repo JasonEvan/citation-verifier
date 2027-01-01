@@ -1,3 +1,4 @@
+import csv
 import json
 import sys
 from pathlib import Path
@@ -53,6 +54,19 @@ def test_example_to_evidence_report(cv, tmp_path):
     assert result['claim']['id'] == 'CLM-002' and result['claim']['location'] == 'line 3'
     assert result['claim']['statement'] == occurrence['statement']
     assert 'CLM-002' in Path(reports['md']).read_text()
+    paths = cv('report')
+    report = json.loads(Path(paths['json']).read_text(encoding='utf-8'))
+    pending, audited = report['citation_matrix']
+    assert pending['claim_id'] == 'CLM-001' and pending['status'] == 'NOT AUDITED'
+    assert audited['claim_id'] == 'CLM-002' and audited['human_review']
+    assert pending['sentence'] == audited['sentence'] == occurrence['statement']
+    assert audited['evidence'] == result['anchors']
+    with Path(paths['csv']).open(encoding='utf-8-sig', newline='') as f:
+        first, second = csv.DictReader(f)
+    assert first['Verdict'] == '' and second['Verdict'] == 'SUPPORTED'
+    assert second['Status'] == 'VALID (HUMAN REVIEW)' and audited['evidence'][0]['quote'] in second['Evidence']
+    md = Path(paths['md']).read_text(encoding='utf-8')
+    assert 'VALID · HUMAN REVIEW REQUIRED' in md and md.index('## Citation Evidence Matrix') < md.index('## Claims')
 
 
 @pytest.mark.parametrize('suffix', ['.docx', '.txt', '.pdf', '.md'])

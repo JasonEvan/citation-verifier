@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "citation-verifier"
-version = "1.0.0rc4"
+version = "1.0.0rc5"
 license = {file = "LICENSE"}
 description = "Local manuscript citation analysis and evidence-based claim reviews"
 requires-python = ">=3.11"
@@ -17,6 +17,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+spreadsheet = ["openpyxl>=3.1,<4"]
 visual = ["pypdfium2>=4.30,<6", "Pillow>=10,<14"]
 ocr = ["pypdfium2>=4.30,<6", "Pillow>=10,<14", "tesserocr>=2.7,<3"]
 test = ["pytest>=8,<10", "reportlab>=4,<6", "skills-ref==0.1.1"]

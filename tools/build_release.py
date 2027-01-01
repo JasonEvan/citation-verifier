@@ -18,10 +18,11 @@ def files():
     paths = set(filter(None, tracked))
     required = {'scripts/verify.py', 'schemas/audit-result.schema.json',
                 'references/verification-rubric.md', 'examples/single-claim/source.txt',
-                'tests/evaluation/evaluate.py', 'tests/evaluation/holdout/citations.json'}
-    if not required <= paths:
-        raise ValueError(f'Missing release inputs: {sorted(required - paths)}')
-    return sorted(paths | {'LICENSE', 'README.md', 'SKILL.md', 'pyproject.toml'})
+                'tests/evaluation/evaluate.py', 'tests/evaluation/holdout/citations.json',
+                'scripts/citation_matrix.py', 'scripts/citation_sentences.py', 'scripts/matrix_sheets.py',
+                'tests/test_citation_sentences.py', 'tests/test_matrix_sheets.py', 'examples/manuscript-audit/matrix.md',
+                'LICENSE', 'README.md', 'SKILL.md', 'pyproject.toml'}
+    return sorted(paths | required)
 
 
 def main():
