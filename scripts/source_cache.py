@@ -9,6 +9,7 @@ import stat
 import sys
 
 import pypdf
+import cleanup
 
 _LIMIT = 32 * 1024 * 1024
 
@@ -60,6 +61,7 @@ def _directory(inventory):
     try:
         try:
             os.mkdir('cache', 0o700, dir_fd=root)
+            cleanup.register(inventory / 'cache', 'directory')
         except FileExistsError:
             pass
         return os.open('cache', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=root)
@@ -132,6 +134,9 @@ def store(inventory, cache_key, payload):
     if cache_key is None:
         return
     try:
+        path = inventory / 'cache' / (cache_key + '.json')
+        if not cleanup.can_write(path):
+            return
         encoded = json.dumps(payload, ensure_ascii=True, separators=(',', ':')).encode()
         if len(encoded) > _LIMIT - 128:
             return
@@ -146,6 +151,7 @@ def store(inventory, cache_key, payload):
                     stream.flush()
                     os.fsync(stream.fileno())
                 os.replace(name, cache_key + '.json', src_dir_fd=directory, dst_dir_fd=directory)
+                cleanup.register(path, 'cache')
             finally:
                 try:
                     os.unlink(name, dir_fd=directory)

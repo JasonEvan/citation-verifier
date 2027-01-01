@@ -16,6 +16,16 @@
     "schema_version": {
       "const": "1.1"
     },
+    "finalization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["retention", "timestamp", "skill_version"],
+      "properties": {
+        "retention": {"enum": ["results-only", "keep-sources", "keep-all"]},
+        "timestamp": {"type": "string", "format": "date-time"},
+        "skill_version": {"type": "string", "minLength": 1}
+      }
+    },
     "scope": {
       "const": "one claim, one local reference"
     },
@@ -155,7 +165,7 @@
           ]
         },
         "path": {
-          "type": "string",
+          "type": ["string", "null"],
           "pattern": "\\S"
         },
         "sha256": {

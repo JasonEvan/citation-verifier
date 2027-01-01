@@ -19,7 +19,8 @@ Run `cv next --workdir "$work" --limit 5 --max-chars 12000` on entry and after e
 Use the identity and access enums from the pair schema. Never infer either from a resolver match. Omit unexamined references. For one-off manual registration use `init-claim` instead. Then run:
 
 ```sh
-cv batch --workdir "$work" --input "$work/attestations.json" --limit 5 --max-mb 50
+# Set attestations to the path returned by `cv scratch --workdir "$work" --name attestations.json`.
+cv batch --workdir "$work" --input "$attestations" --limit 5 --max-mb 50
 cv next --workdir "$work" --action ASSESS
 ```
 
@@ -34,4 +35,4 @@ Repeat `batch` with the same file to continue. Each run attempts at most `--limi
 
 SQLite checkpoints are per pair. After interruption rerun `next` and resume; never infer completion from a directory name. Interrupted preparation may leave an unregistered folder; do not review it. Use a fresh path if manual initialization was interrupted. For an explicit omission use `cv skip-pair --workdir "$work" --claim-id CLM-001 --reference-id REF-001 --reason 'Outside requested scope'`; replace `--reason TEXT` with `--restore` to reopen. Skipping cannot hide a finalized review.
 
-Run `cv report --workdir "$work"` after pausing and at delivery. It checks live pair data and recomputes syntheses, not previously exported files. Deliver the Markdown and JSON reports, the citation matrix CSV and any current XLSX returned by the command. Disclose limitations and spreadsheet warnings. Coverage counts mapped claims with every pair finalized; processed counts also require synthesis where applicable. Conclusive coverage excludes abstentions and human-review flags. `COMPLETE` requires at least one mapped claim, all conclusive and no outstanding occurrence dispositions. This applies only to detected inventory content, not guaranteed detection or academic correctness. Count unique references by identifier, otherwise normalized bibliography; differing descriptions may still describe the same paper. A zero-length queue is not proof of completeness.
+Use `cv report --workdir "$work"` for a checkpoint. At delivery run `cv finalize --workdir "$work"` using the [retention policy](../README.md#finalize-and-clean-up). It checks live pair data and recomputes syntheses, not previously exported files. Deliver the Markdown and JSON reports, the citation matrix CSV and any current XLSX returned by the command. Disclose limitations and spreadsheet warnings. Coverage counts mapped claims with every pair finalized; processed counts also require synthesis where applicable. Conclusive coverage excludes abstentions and human-review flags. `COMPLETE` requires at least one mapped claim, all conclusive and no outstanding occurrence dispositions. This applies only to detected inventory content, not guaranteed detection or academic correctness. Count unique references by identifier, otherwise normalized bibliography; differing descriptions may still describe the same paper. A zero-length queue is not proof of completeness.

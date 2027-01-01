@@ -6,6 +6,15 @@
   "required": ["schema_version", "summary", "claims", "occurrences", "references", "citation_matrix"],
   "properties": {
     "schema_version": {"const": "1.1"},
+    "finalization": {
+      "type": "object", "additionalProperties": false,
+      "required": ["retention", "timestamp", "skill_version"],
+      "properties": {
+        "retention": {"enum": ["results-only", "keep-sources", "keep-all"]},
+        "timestamp": {"type": "string", "format": "date-time"},
+        "skill_version": {"type": "string", "minLength": 1}
+      }
+    },
     "citation_matrix": {"type": "array", "items": {"$ref": "#/$defs/matrixRow"}},
     "inputs": {"type": "object"},
     "summary": {

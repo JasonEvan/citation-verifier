@@ -90,6 +90,25 @@ def measure(size, batch_limit, budget):
                 assert workbook.active.cell(size + 1, 4).value == f'REF-{size:03}'
             finally:
                 workbook.close()
+        # Exercise terminal missing sources separately, without fabricating 200 assessments.
+        missing_root = root / 'missing'
+        def invoke_missing(command, *args):
+            start = time.perf_counter()
+            result = run(cli.parse_args([command, '--workdir', str(missing_root), *map(str, args)]))
+            timings[command] = timings.get(command, 0) + time.perf_counter() - start
+            contexts[command] = max(contexts.get(command, 0), len(json.dumps(result, ensure_ascii=False)))
+            return result
+        invoke_missing('extract', '--manuscript', manuscript)
+        submission.write_text(json.dumps(decisions), encoding='utf-8')
+        invoke_missing('claims', '--input', submission)
+        for offset in range(0, size, 100):
+            page = invoke_missing('resolve', '--offline', '--offset', offset, '--limit', 100)
+            assert all(not record['source'] for record in page['resolutions'])
+        final = invoke_missing('finalize', '--retention', 'results-only')
+        assert final['summary']['status'] == 'INCOMPLETE'
+        final_rows = json.loads(Path(final['json']).read_text(encoding='utf-8'))['citation_matrix']
+        assert len(final_rows) == size and all(not row['evidence'] for row in final_rows)
+        assert not (missing_root / '.workspace').exists()
         return dict(references=size, initialized=len(initialized), queue_items=len(seen),
                     seconds={k: round(v, 4) for k, v in timings.items()}, max_context_chars=contexts)
 

@@ -159,7 +159,7 @@ def test_queue_budget_resumes_without_losing_tasks(cv, approvals):
 def test_batch_rejects_symlink_and_resource_violations(cv, tmp_path, approvals):
     outside = tmp_path / 'unrelated'
     outside.mkdir()
-    (tmp_path / 'inventory/pairs').symlink_to(outside, target_is_directory=True)
+    (tmp_path / 'inventory/.workspace/pairs').symlink_to(outside, target_is_directory=True)
     with pytest.raises(ValueError, match='symlink'):
         cv('batch', data=approvals)
     assert not list(outside.iterdir())

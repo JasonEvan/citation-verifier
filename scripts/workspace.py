@@ -1,12 +1,13 @@
 """Publish only complete databases, without replacing existing work."""
 import sqlite3
+import cleanup
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
 def create(folder, initializer, args):
-    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    cleanup.mkdir(folder)
     destination = folder / 'audit.sqlite3'
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(f'Workspace already exists: {destination}')
@@ -16,4 +17,5 @@ def create(folder, initializer, args):
         with closing(sqlite3.connect(path)) as db, db:
             result = initializer(db, args)
         destination.hardlink_to(path)
+    cleanup.register(destination, 'database')
     return result

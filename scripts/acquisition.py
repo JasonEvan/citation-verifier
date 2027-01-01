@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.parse import urlencode, urlsplit
 
+import cleanup
 from audit import digest
 from retrieval import FetchError, fetch
 
@@ -75,13 +76,14 @@ class Cache:
         if not body.startswith(b'%PDF-'):
             raise FetchError('OA endpoint did not return PDF data')
         sha = hashlib.sha256(body).hexdigest()
-        self.folder.mkdir(exist_ok=True, mode=0o700)
-        if self.folder.is_symlink():
-            raise ValueError('Refusing symlinked cache directory')
+        cleanup.mkdir(self.folder)
         path = self.folder / f'{sha}.pdf'
+        if not cleanup.can_write(path):
+            raise FetchError('Refusing to overwrite an unowned or changed PDF')
         with NamedTemporaryFile(dir=self.folder, delete=False) as file:
             file.write(body)
         Path(file.name).replace(path)
+        cleanup.register(path, 'download')
         record = dict(path=str(path), sha256=sha, origin='open_access', url=url,
                       final_url=final_url, fetched=timestamp(), version=location['version'],
                       license=location['license'])

@@ -112,6 +112,8 @@ def build(data, decisions, resolutions, pairs, syntheses, *, blocks=()):
 
 def markdown(report):
     lines = ['# Manuscript citation audit', '']
+    from finalization import metadata_lines
+    lines.extend(metadata_lines(report))
 
     def field(label, value):
         if value is None:

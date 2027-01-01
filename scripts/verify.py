@@ -1,5 +1,8 @@
 """Run from any workspace with the interpreter configured for this skill."""
 import argparse
+from copy import copy
+from uuid import uuid4
+import cleanup
 import hashlib
 import json
 import sqlite3
@@ -22,10 +25,16 @@ def parser():
     commands = cli.add_subparsers(dest='command', required=True)
     for name in ('extract', 'inventory', 'add-citation', 'claims', 'resolve', 'init-claim',
                  'init', 'status', 'search', 'history', 'render', 'submit', 'validate', 'report',
-                 'review-packet', 'review', 'reconcile', 'collective', 'next', 'batch', 'skip-pair'):
+                 'review-packet', 'review', 'reconcile', 'collective', 'next', 'batch', 'skip-pair',
+                 'scratch', 'finalize'):
         cmd = commands.add_parser(name)
         cmd.add_argument('--workdir', type=Path, required=True)
-        if name == 'extract':
+        if name == 'finalize':
+            cmd.add_argument('--retention', choices=['results-only', 'keep-sources', 'keep-all'], default='results-only')
+            cmd.add_argument('--dry-run', action='store_true', help='Preview cleanup without exporting or deleting')
+        elif name == 'scratch':
+            cmd.add_argument('--name', required=True, help='New temporary filename; content is read from stdin')
+        elif name == 'extract':
             cmd.add_argument('--manuscript', type=Path, required=True)
             cmd.add_argument('--bib', type=Path, help='Optional external BibTeX file')
         elif name == 'next':
@@ -103,7 +112,7 @@ def parser():
                 cmd.add_argument('--context', type=int, default=0, help='Include up to 10 blocks on either side')
                 cmd.add_argument('--contradictions', action='store_true', help='Require a potential contradiction cue')
         elif name == 'review-packet':
-            cmd.add_argument('--output', type=Path, required=True, help='Fresh directory for the blind reviewer')
+            cmd.add_argument('--output', type=Path, help='Fresh review directory; defaults to a managed packet')
         elif name == 'review':
             cmd.add_argument('--packet', type=Path, required=True)
             cmd.add_argument('--mode', choices=['INDEPENDENT', 'ISOLATED', 'NON_ISOLATED'], required=True)
@@ -177,14 +186,15 @@ def markdown(report):
                 field(f"{item['relation']} — passage {item['passage_id']}, block {item['paragraph']}", item['quote'])
     lines.extend(['', 'Text anchors checked against local extraction. Identity, access and semantic judgment are reviewer assessments.',
                   'Notice checks are provider-limited.' if 'resolution' in source else 'Retraction status not checked.', ''])
+    if 'finalization' in report:
+        from finalization import metadata_lines
+        lines.extend(metadata_lines(report))
     return '\n'.join(lines)
 
 
 def export(workdir, report, *, name='audit', renderer=markdown):
     folder = workdir / 'reports'
-    folder.mkdir(exist_ok=True)
-    if folder.is_symlink():
-        raise ValueError('Refusing a symlinked output directory')
+    cleanup.mkdir(folder)
     paths = {}
     with TemporaryDirectory(dir=folder) as temporary:
         stage = Path(temporary)
@@ -199,14 +209,19 @@ def export(workdir, report, *, name='audit', renderer=markdown):
             if 'xlsx_warning' in sheets:
                 paths['xlsx_warning'] = sheets.pop('xlsx_warning')
             files.update({key: Path(value) for key, value in sheets.items()})
+        if 'finalization' in report:
+            from finalization import validate_files
+            validate_files(report, files)
         for key, path in files.items():
             dest = folder / path.name
             if dest.is_symlink() or dest.is_dir():
                 raise ValueError('Unsafe report destination')
+            cleanup.check_output(dest)
             paths[key] = str(dest)
         for key, path in files.items():
             path.chmod(0o600)
             path.replace(paths[key])
+            cleanup.published(Path(paths[key]))
         if name == 'manuscript' and 'xlsx' not in files and (folder / 'citation-matrix.xlsx').exists():
             paths['xlsx_warning'] = paths.get('xlsx_warning', '') + ' Existing XLSX is stale; use the current CSV.'
     return paths
@@ -221,14 +236,49 @@ def render_page(db, args, source):
     image = render(path, args.page_index, args.dpi)
     sha = hashlib.sha256(image).hexdigest()
     output = args.workdir.resolve() / f'page-{args.page_index}-{sha}.png'
+    if not cleanup.can_write(output):
+        raise ValueError('Refusing to replace a changed or unowned rendering')
     with NamedTemporaryFile(dir=output.parent, delete=False) as stream:
         stream.write(image)
     Path(stream.name).replace(output)
+    cleanup.register(output, 'render')
     db.execute('INSERT OR IGNORE INTO page_views VALUES (?,?,?)', (args.page_index, sha, args.dpi))
     return dict(path=str(output), pdf_page_index=args.page_index, image_sha256=sha, dpi=args.dpi)
 
 
 def run(args):
+    args = copy(args)
+    with cleanup.session(args) as registry:
+        if args.command == 'finalize':
+            from finalize import finish
+            return finish(args, registry, export, markdown)
+        if args.command == 'scratch':
+            if not registry:
+                raise ValueError('Scratch files require a managed workspace')
+            folder = registry.folder / 'temporary'
+            cleanup.mkdir(folder)
+            name = args.name
+            if not name or name in ('.', '..') or Path(name).name != name or ':' in name or '\\' in name:
+                raise ValueError('Expected a single temporary filename')
+            path = folder / name
+            with path.open('x', encoding='utf-8') as stream:
+                stream.write(sys.stdin.read())
+            cleanup.register(path, 'temporary')
+            return dict(path=str(path))
+        if args.command == 'review-packet':
+            if args.output is None:
+                if not registry:
+                    raise ValueError('Supply --output outside managed audits')
+                args.output = registry.folder / 'reviews' / uuid4().hex
+            elif '..' in args.output.parts or args.output.is_symlink():
+                raise ValueError('Unsafe packet directory')
+            args.output = args.output.resolve()
+        if args.command == 'review' and (args.packet / '.workspace' / 'audit.sqlite3').is_file():
+            args.packet = args.packet / '.workspace'
+        return _run(args)
+
+
+def _run(args):
     workdir = args.workdir.resolve()
     path = workdir / 'audit.sqlite3'
     if path.is_symlink():
@@ -246,7 +296,7 @@ def run(args):
                 output = run_inventory(db, args)
                 if args.command == 'report':
                     from manuscript_report import markdown as render_manuscript
-                    paths = export(workdir, output, name='manuscript', renderer=render_manuscript)
+                    paths = export(args.results_root, output, name='manuscript', renderer=render_manuscript)
                     return dict(paths, summary=output['summary'])
                 return output
             if args.command == 'collective':
@@ -255,7 +305,7 @@ def run(args):
                 db.execute('BEGIN IMMEDIATE')
                 combined = collective_review(db, args)
                 save_synthesis(db, combined, args.pair)
-                paths = export(workdir, combined, name=f'collective-{args.claim_id}', renderer=render_collective)
+                paths = export(args.results_root, combined, name=f'collective-{args.claim_id}', renderer=render_collective)
                 return dict(paths, verdict=combined['verdict'], human_review=combined['human_review'])
             if args.command not in ('inventory', 'claims', 'add-citation', 'status', 'validate', 'resolve'):
                 raise ValueError('Use init-claim in a separate workdir before verifying evidence')
@@ -274,7 +324,7 @@ def run(args):
             return render_page(db, args, source)
         output = handle(db, args, claim, source, assessment)
         if args.command == 'report':
-            return export(workdir, output)
+            return export(args.results_root, output)
         if args.command == 'validate':
             return dict(valid=True, verdict=output['assessment']['verdict'], anchors=len(output['anchors']))
         return output

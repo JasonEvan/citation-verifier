@@ -20,6 +20,8 @@ def files():
                 'references/verification-rubric.md', 'examples/single-claim/source.txt',
                 'tests/evaluation/evaluate.py', 'tests/evaluation/holdout/citations.json',
                 'scripts/citation_matrix.py', 'scripts/citation_sentences.py', 'scripts/matrix_sheets.py',
+                'scripts/cleanup.py', 'scripts/finalization.py', 'scripts/finalize.py',
+                'tests/test_cleanup.py', 'tests/test_finalize.py', 'tests/test_finalization.py',
                 'tests/test_citation_sentences.py', 'tests/test_matrix_sheets.py', 'examples/manuscript-audit/matrix.md',
                 'LICENSE', 'README.md', 'SKILL.md', 'pyproject.toml'}
     return sorted(paths | required)

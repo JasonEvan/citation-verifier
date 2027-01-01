@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 from pypdf.errors import PyPdfError
 
+import cleanup
 from audit import SCHEMA, digest, initialize
 from collective import check_link, combine, index_claims
 from manuscript import _load, bind_pair
@@ -191,9 +192,7 @@ class Ledger:
         if not isinstance(approvals, dict) or not approvals or not approvals.keys() <= self.references.keys():
             raise ValueError('Expected attestations keyed by inventory reference IDs')
         root = args.workdir.resolve() / 'pairs'
-        root.mkdir(mode=0o700, exist_ok=True)
-        if root.is_symlink():
-            raise ValueError('Refusing symlinked pairs directory')
+        cleanup.mkdir(root)
         items = []
         for key in self.keys:
             cid, rid = key
@@ -241,6 +240,7 @@ class Ledger:
         if pair.ocr == 'auto' and pair.source.suffix.lower() == '.txt':
             pair.ocr = 'off'
         pair.workdir = Path(mkdtemp(dir=root, prefix=f'{cid}-{rid}-'))
+        cleanup.register(pair.workdir, 'directory')
         info = create(pair.workdir, initialize, pair)
         _register(self.db, pair, self.fingerprint(pair.ocr, pair.ocr_language))
         return dict(status='READY', folder=str(pair.workdir), cache_hit=info.get('cache_hit', False))

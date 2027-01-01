@@ -160,7 +160,7 @@ def test_online_search_pdf_and_persistent_cache(cv, tmp_path, registry):
     result, = cv('resolve', '--online', '--download')['resolutions']
     assert len(calls) == 3 and result['doi'] == '10.5555/pilot'
     assert result['source']['origin'] == 'open_access'
-    assert 'fixture-token' not in (tmp_path / 'work/audit.sqlite3').read_bytes().decode('latin1')
+    assert 'fixture-token' not in (tmp_path / 'work/.workspace/audit.sqlite3').read_bytes().decode('latin1')
     cached, = cv('resolve', '--offline')['resolutions']
     assert len(calls) == 3 and cached['source'] == result['source']
     assert cached['checks']['openalex']['requests'][0]['cached']

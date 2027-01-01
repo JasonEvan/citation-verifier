@@ -4,6 +4,7 @@ import secrets
 import sqlite3
 from contextlib import closing
 
+import cleanup
 from audit import check, inspect_audit, result
 from evidence import prepare
 
@@ -21,7 +22,7 @@ def _save(db, state):
 
 def _packet(db, output, claim, source, token):
     # Never clone the database: deleted rows, the first verdict and search terms must not leak.
-    output.mkdir(mode=0o700, parents=True, exist_ok=False)
+    cleanup.mkdir(output, fresh=True)
     path = output / 'audit.sqlite3'
     path.touch(mode=0o600, exist_ok=False)
     with closing(sqlite3.connect(path)) as target, target:
@@ -34,6 +35,7 @@ def _packet(db, output, claim, source, token):
                            db.execute('SELECT rowid,* FROM passages'))
         target.executemany('INSERT INTO locations VALUES (?,?,?,?,?)', db.execute('SELECT * FROM locations'))
         _save(target, dict(packet=True, token=token))
+    cleanup.register(path, 'database')
 
 
 def _import(db, args, state, claim, source):

@@ -2,7 +2,7 @@
 
 An offline-first Agent Skill for manuscript citation analysis and **one atomic claim against one paper per evidence audit**. Python extracts markers, resolves references, indexes evidence and rejects invalid quotes, locations and verdict combinations. The agent interprets scope and meaning. No LLM API or external database required.
 
-**1.0.0rc5 — release candidate, not stable.** The [benchmark and release decision](#benchmark-and-release-decision) explain why a successful installation does not establish academic accuracy.
+**1.0.0rc6 — release candidate, not stable.** The [benchmark and release decision](#benchmark-and-release-decision) explain why a successful installation does not establish academic accuracy.
 
 ## Install
 
@@ -10,14 +10,14 @@ Use Python 3.11+ with SQLite FTS5. The distribution is a skill directory, **not 
 
 ### ZIP into one project
 
-Download `citation-verifier-1.0.0rc5.zip` and its `.sha256` file from a trusted source. From the target project, with both files in the current directory, verify the checksum before unpacking. A checksum detects corruption, not a malicious distributor. These commands refuse to overwrite an existing skill. Use a fresh directory for upgrades and retain audit workdirs separately.
+Download `citation-verifier-1.0.0rc6.zip` and its `.sha256` file from a trusted source. From the target project, with both files in the current directory, verify the checksum before unpacking. A checksum detects corruption, not a malicious distributor. These commands refuse to overwrite an existing skill. Use a fresh directory for upgrades and retain audit workdirs separately.
 
 macOS / Linux:
 
 ```sh
 (
   set -eu
-  file=citation-verifier-1.0.0rc5.zip
+  file=citation-verifier-1.0.0rc6.zip
   if command -v sha256sum >/dev/null; then sha256sum -c "$file.sha256"; else shasum -a 256 -c "$file.sha256"; fi
   dest=.agents/skills/citation-verifier
   mkdir -p .agents/skills
@@ -33,7 +33,7 @@ macOS / Linux:
 Windows PowerShell (Python launcher; no activation script needed):
 
 ```powershell
-$file = 'citation-verifier-1.0.0rc5.zip'
+$file = 'citation-verifier-1.0.0rc6.zip'
 $expected = ((Get-Content "$file.sha256" -Raw -ErrorAction Stop) -split '\s+')[0]
 if ((Get-FileHash $file -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expected) { throw 'Checksum mismatch' }
 $dest = '.agents\skills\citation-verifier'
@@ -78,9 +78,32 @@ Example request: “Use citation-verifier to audit every citation in manuscript.
 
 The inventory tracks each `init-claim` or `batch` pair. Use `next` to resume, `batch` for bounded preparation after checking the selected sources, and `report` on that inventory to export Markdown and [structured JSON](schemas/manuscript-report.schema.json). See [batch, checkpoint and recovery commands](references/batch.md). No background process, hosted model or vector database is required. **Upgrade:** pre-0.6 pair workdirs are not registered. The new review policy invalidates older tracked pairs; retain historical reports and recheck stale items with fresh attestations and `batch --retry`. Standalone `init` remains independent.
 
+## Finalize and clean up
+
+The skill calls `finalize` at delivery; this is **not** a background deletion service. `report` remains a resumable progress snapshot. If running the CLI directly, use the `cv` shell function below and the same top-level directory used with `extract` or standalone `init`:
+
+```sh
+cv finalize --workdir "$work" --dry-run
+cv finalize --workdir "$work"
+```
+
+Choose one mode **before** delivery:
+
+| `--retention` | What remains |
+|---|---|
+| `results-only` (default) | Validated final results in `reports/`. No further resume. |
+| `keep-sources` | Results plus skill-downloaded PDFs in `.workspace/papers/`. No further resume. |
+| `keep-all` | Results and full audit state for later inspection or resume. |
+
+Use `--dry-run` to preview eligible files without exporting or deleting. The CLI rejects pending mappings, missing assessments, stale pairs, unresolved review disagreements and missing required synthesis. Explicit omissions, unavailable texts recorded by resolution and documented human escalations can be terminal without making the manuscript `COMPLETE`. The final JSON records retention, UTC time and skill version. A removed source path is null; use its SHA-256, DOI and acquisition URL to locate and check the original. Keep source copies separately when reproducibility matters.
+
+New audits isolate SQLite, extraction caches, internal pairs, review packets and renderings in `.workspace/`. Prefer `batch`; for a manual pair use `--workdir "$work/.workspace/pairs/unique-name"`. Omit `--output` for managed review packets; use the returned `packet` path. For agent-generated inputs send the contents to `cv scratch --workdir "$work" --name decisions.json` on stdin and use the returned `path`. Files created independently, including arbitrary JSON or scripts, are **not** automatically owned. Keep user inputs outside `.workspace/`. External pair and packet directories, original manuscripts and papers, installations and harness logs are not cleanup targets.
+
+Use one private trusted workdir per audit. CLI operations serialize access; do not edit internal files, move the workspace or open untrusted databases or registries. Cleanup checks registered identities and content before deletion. It leaves unknown or changed files with warnings. This is ordinary deletion, not secure erasure. After an interruption, rerun `finalize` with the same retention; never recursively delete an audit directory. Legacy audits with `audit.sqlite3` directly under the workdir are retained and their delivery goes into a fresh `final-*/reports/` directory. Recheck stale pairs when policy or parser fingerprints change.
+
 ## Citation Evidence Matrix
 
-Run `cv report --workdir "$work"` on the **manuscript inventory**, not an individual pair. Existing inventories can regenerate reports without resubmitting assessments. See the [two-claim example](examples/manuscript-audit/matrix.md).
+Use `cv report --workdir "$work"` for a preview or `cv finalize --workdir "$work"` for delivery on the **manuscript inventory**, not an individual pair. Retained inventories can regenerate reports without resubmitting assessments. See the [two-claim example](examples/manuscript-audit/matrix.md).
 
 - `reports/manuscript-report.md` puts a comparison table between the summary and claim details. Read the exact manuscript wording alongside numbered source excerpts, their locations, the pair verdict and explanation.
 - `reports/manuscript-result.json` uses [manuscript schema 1.1](schemas/manuscript-report.schema.json). The new `citation_matrix` array includes the atomic claim, occurrence, reference, original anchors, suggested revision and review flag. The existing `claims` section retains collective verdicts and provisional readings separately.
@@ -107,16 +130,16 @@ cv inventory --workdir "$work"
 cv claims --workdir "$work" --input "$demo/claims.json"
 cv validate --workdir "$work"
 cv resolve --workdir "$work" --papers "$skill/examples/single-claim" --offline
-cv init-claim --inventory "$work" --workdir "$work/pair" \
+cv init-claim --inventory "$work" --workdir "$work/.workspace/pairs/example" \
   --occurrence-id CIT-001 --claim-id CLM-002 --reference-id REF-001 \
   --identity CONFIRMED --access FULL_TEXT
-cv search --workdir "$work/pair" --query 'accuracy'
-cv submit --workdir "$work/pair" --input "$skill/examples/single-claim/assessment.json"
-cv review-packet --workdir "$work/pair" --output "$work/second"
-cv search --workdir "$work/second"
-cv submit --workdir "$work/second" --input "$skill/examples/single-claim/second-reading.json"
-cv review --workdir "$work/pair" --packet "$work/second" --mode NON_ISOLATED
-cv report --workdir "$work/pair"
+cv search --workdir "$work/.workspace/pairs/example" --query 'accuracy'
+cv submit --workdir "$work/.workspace/pairs/example" --input "$skill/examples/single-claim/assessment.json"
+cv review-packet --workdir "$work/.workspace/pairs/example" --output "$work/.workspace/reviews/second"
+cv search --workdir "$work/.workspace/reviews/second"
+cv submit --workdir "$work/.workspace/reviews/second" --input "$skill/examples/single-claim/second-reading.json"
+cv review --workdir "$work/.workspace/pairs/example" --packet "$work/.workspace/reviews/second" --mode NON_ISOLATED
+cv report --workdir "$work/.workspace/pairs/example"
 cv next --workdir "$work" --limit 2
 cv report --workdir "$work"   # INCOMPLETE, not a second copy of the pair report
 ```
@@ -155,15 +178,15 @@ cv init --workdir "$work" --source "$example/source.txt" \
 cv search --workdir "$work" --query 'accuracy 82'
 cv search --workdir "$work"
 cv submit --workdir "$work" --input "$example/assessment.json"
-cv review-packet --workdir "$work" --output "$work/second"
-cv search --workdir "$work/second"
-cv submit --workdir "$work/second" --input "$example/second-reading.json"
-cv review --workdir "$work" --packet "$work/second" --mode NON_ISOLATED
+cv review-packet --workdir "$work" --output "$work/.workspace/reviews/second"
+cv search --workdir "$work/.workspace/reviews/second"
+cv submit --workdir "$work/.workspace/reviews/second" --input "$example/second-reading.json"
+cv review --workdir "$work" --packet "$work/.workspace/reviews/second" --mode NON_ISOLATED
 cv validate --workdir "$work"
-cv report --workdir "$work"
+cv finalize --workdir "$work"
 ```
 
-The example is manually annotated, not a model prediction. Expect `SUPPORTED`, passage 3, and two files in `$work/reports`: `audit-result.json` and `audit-report.md`. For real work choose a fresh persistent private directory outside the installation. `status --workdir DIR` resumes inspection. `init` and successful `submit` are write-once; start a new directory for a revised assessment or changed source. Keep the original file at the same path. The database contains full extracted text and absolute paths; do not commit or share it. Reports include local paths too.
+The example is manually annotated, not a model prediction. Expect `SUPPORTED`, passage 3, and two files in `$work/reports`: `audit-result.json` and `audit-report.md`. For real work choose a fresh persistent private directory outside the installation. `status --workdir DIR` resumes inspection only before cleanup or with `keep-all`. `init` and successful `submit` are write-once; start a new directory for a revised assessment or changed source. Keep the original file at the same path. The database contains full extracted text and absolute paths; do not commit or share it. Reports include local paths too.
 
 ## Semantic review and synthesis
 
